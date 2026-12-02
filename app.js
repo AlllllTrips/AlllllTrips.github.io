@@ -16,7 +16,12 @@ if (hashStop && countryOf(hashStop) !== C) { location.replace(`map.html?c=${coun
 document.getElementById("ttl").textContent = COUNTRIES[C].title;
 document.getElementById("rt").textContent = COUNTRIES[C].route;
 document.title = COUNTRIES[C].title + " — карта";
-document.querySelectorAll("[data-country]").forEach(a => a.classList.toggle("on", a.dataset.country === C));
+// кнопки с иконками, «назад» — на страницу страны
+document.querySelectorAll("[data-i]").forEach(b => b.innerHTML = ICON(b.dataset.i, 20));
+const backBtn = document.getElementById("back");
+backBtn.href = `country.html?c=${C}`; backBtn.innerHTML = ICON("back", 20) + `<span>${C === "vn" ? "Вьетнам" : "Филиппины"}</span>`;
+document.getElementById("close").innerHTML = ICON("close", 18);
+document.getElementById("chPrev").innerHTML = ICON("prev", 18); document.getElementById("chNext").innerHTML = ICON("next", 18);
 
 const STOPS = T.stops.filter(s => countryOf(s) === C), SIGHT = {}, STOP = {};
 STOPS.forEach((s, i) => { s.i = i; s.n = i + 1; STOP[s.id] = s; s.sights.forEach(t => { t.stop = s; SIGHT[t.id] = t; }); });
@@ -58,33 +63,29 @@ function pad() {
   };
 }
 
-// ---------- значки мест (рисуются на canvas) ----------
-function icon(size, draw) {
-  const r = 2, c = document.createElement("canvas"); c.width = c.height = size * r;
-  const g = c.getContext("2d"); g.scale(r, r); g.lineJoin = "round"; draw(g, size);
-  return { width: size * r, height: size * r, data: g.getImageData(0, 0, size * r, size * r).data };
-}
+// ---------- значки мест: кружок цвета важности + рисунок того, что это ----------
 const INK = "#1d3a2e", PAPER = "#fbf7ec";
-const IMG = {
-  "i-must": icon(30, (g, s) => {
-    g.beginPath();
-    for (let k = 0; k < 10; k++) {
-      const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 5.6 : 13;
-      g.lineTo(s / 2 + Math.cos(a) * rr, s / 2 + 1 + Math.sin(a) * rr);
-    }
-    g.closePath(); g.fillStyle = "#e2475c"; g.fill(); g.lineWidth = 2.2; g.strokeStyle = INK; g.stroke();
-  }),
-  "i-home": icon(30, (g) => {
-    g.beginPath(); g.arc(15, 15, 13.5, 0, 7); g.fillStyle = INK; g.fill();
-    g.beginPath(); g.moveTo(7, 15); g.lineTo(15, 7.5); g.lineTo(23, 15); g.closePath(); g.fillStyle = "#e2475c"; g.fill();
-    g.fillStyle = PAPER; g.fillRect(9.5, 14.5, 11, 8.5);
-    g.fillStyle = INK; g.fillRect(13.3, 17.5, 3.4, 5.5);
-  }),
-  "i-opt": icon(18, (g) => { g.beginPath(); g.arc(9, 9, 6.6, 0, 7); g.fillStyle = "#f5b031"; g.fill(); g.lineWidth = 2.4; g.strokeStyle = INK; g.stroke(); }),
-  "i-view": icon(18, (g) => { g.beginPath(); g.arc(9, 9, 6.6, 0, 7); g.fillStyle = "#c9c9c9"; g.fill(); g.lineWidth = 2.4; g.strokeStyle = INK; g.stroke(); }),
-  "i-transport": icon(16, (g) => { g.beginPath(); g.arc(8, 8, 5, 0, 7); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 2.2; g.strokeStyle = INK; g.stroke(); })
-};
-
+const CAT = { home: "house", sommers: "house", naia: "plane", naia2: "plane", ppsairport: "plane", camranh: "plane",
+  port2go: "ship", northharbor: "ship", pbvan: "bus", pitx: "bus", olivarez: "bus", capas: "walk",
+  intramuros: "landmark", sanagustin: "landmark", museum: "landmark", caleruega: "landmark", taaltown: "landmark", ponagar: "landmark",
+  rizal: "trees", picnic: "trees", binondo: "food", baywalk: "sunset", baywalk_pps: "sunset", lascabanas: "sunset", corong: "sunset",
+  moa: "bag", mahogany: "bag", lio: "waves", commandos: "waves", nacpan: "waves", pbbeach: "waves", whitebeach: "waves", sabang: "waves", honchong: "waves",
+  biglagoon: "boat", smalllagoon: "boat", secretlagoon: "boat", shimizu: "boat", hondabay: "boat", undergroundriver: "boat",
+  sibaltan: "fish", turtles: "fish", starfish: "fish", pamuayan: "falls", taraw: "trek", pinatubo: "trek", volcano: "trek",
+  fireflies: "moon", skyranch: "ferris", peoplespark: "view", lorel: "view" };
+const PINSTYLE = { must: ["#e2475c", "#fff", 34], home: [INK, "#fff", 34], opt: ["#f5b031", INK, 28], view: ["#8a918c", "#fff", 28], transport: ["#fff", INK, 26] };
+const catOf = t => CAT[t.id] || (t.p === "home" ? "house" : "dot");
+// SVG-значок → картинка для карты (в 2 раза крупнее для чёткости)
+function pinSVG(p, cat) {
+  const [fill, glyph, s] = PINSTYLE[p] || PINSTYLE.opt, r = s / 2, g = s * .52;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${s * 2}" height="${s * 2}" viewBox="0 0 ${s} ${s}">
+    <circle cx="${r}" cy="${r + .6}" r="${r - 1.4}" fill="rgba(0,0,0,.22)"/>
+    <circle cx="${r}" cy="${r}" r="${r - 1.6}" fill="${fill}" stroke="${p === "transport" ? INK : "#fff"}" stroke-width="${p === "transport" ? 1.4 : 2}"/>
+    <svg x="${r - g / 2}" y="${r - g / 2}" width="${g}" height="${g}" viewBox="0 0 24 24" fill="none" stroke="${glyph}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${ICON.P[cat]}</svg></svg>`;
+}
+const pinImage = (p, cat) => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null);
+  im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(pinSVG(p, cat)); });
+window.pinSVG = pinSVG;
 const ICONS = {
   boat: `<svg width="42" height="27" viewBox="-22 -24 44 28"><path d="M-21 0 Q0 2 20 -1" stroke="#20323a" stroke-width="1.3" fill="none"/><path d="M-18 -5 Q-8 -10 0 -10 Q8 -10 18 -5" stroke="#20323a" stroke-width="1.4" fill="none"/><path d="M-16 -3 Q-5 4 15 -1 L18 -5 Q2 -1 -16 -3Z" fill="#fff"/><path d="M-15 -2 Q-3 3 15 -2" stroke="#2c6fb8" stroke-width="1.6" fill="none"/><rect x="-8" y="-15" width="14" height="2.4" rx="1" fill="#e2475c"/><path d="M-6 -13 V-5 M4 -13 V-4" stroke="#20323a" stroke-width="1"/></svg>`,
   plane: `<svg width="30" height="30" viewBox="-20 -20 40 40"><path d="M0 -18 Q2 -18 2 -12 V-4 L17 4 V8 L2 3 V12 L7 16 V18 L0 16 L-7 18 V16 L-2 12 V3 L-17 8 V4 L-2 -4 V-12 Q-2 -18 0 -18Z" fill="#fff" stroke="#20323a" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
@@ -103,7 +104,9 @@ map.on("load", () => {
     tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
     attribution: "Снимки © Esri, Maxar, Earthstar Geographics" });
   map.addLayer({ id: "sat", type: "raster", source: "sat", layout: { visibility: "none" } }, firstSymbol);
-  Object.entries(IMG).forEach(([k, v]) => map.addImage(k, v, { pixelRatio: 2 }));
+  // значки мест добавляются по мере загрузки; карта перерисуется сама
+  const need = new Set(STOPS.flatMap(s => s.sights.map(t => t.p + "-" + catOf(t))));
+  need.forEach(k => { const [p, c] = k.split("-"); pinImage(p, c).then(im => { if (im && !map.hasImage("i-" + k)) map.addImage("i-" + k, im, { pixelRatio: 2 }); }); });
 
   // маршрут: настоящие линии из routes.js
   map.addSource("route", { type: "geojson", lineMetrics: true, data: { type: "FeatureCollection", features: LEGS.map(l => ({
@@ -149,15 +152,15 @@ map.on("load", () => {
   // места
   const feats = [];
   STOPS.forEach(s => s.sights.forEach(t => feats.push({ type: "Feature", id: feats.length,
-    properties: { id: t.id, ru: t.ru, p: t.p, rank: { home: 0, must: 1, opt: 2, view: 3, transport: 4 }[t.p] ?? 5 },
+    properties: { id: t.id, ru: t.ru, p: t.p, cat: catOf(t), rank: { home: 0, must: 1, opt: 2, view: 3, transport: 4 }[t.p] ?? 5 },
     geometry: { type: "Point", coordinates: t.ll } })));
   map.addSource("sights", { type: "geojson", data: { type: "FeatureCollection", features: feats } });
   map.addLayer({ id: "sights", type: "symbol", source: "sights", minzoom: 8,
-    layout: { "icon-image": ["concat", "i-", ["get", "p"]], "icon-allow-overlap": true, "icon-ignore-placement": true,
-      "symbol-sort-key": ["get", "rank"], "icon-size": ["interpolate", ["linear"], ["zoom"], 8, .75, 13, 1.1] } });
+    layout: { "icon-image": ["concat", "i-", ["get", "p"], "-", ["get", "cat"]], "icon-allow-overlap": true, "icon-ignore-placement": true,
+      "symbol-sort-key": ["get", "rank"], "icon-size": ["interpolate", ["linear"], ["zoom"], 8, .7, 13, 1] } });
   map.addLayer({ id: "sight-labels", type: "symbol", source: "sights", minzoom: 10,
     layout: { "text-field": ["get", "ru"], "text-font": ["Noto Sans Bold"], "text-size": 12.5, "symbol-sort-key": ["get", "rank"],
-      "text-anchor": "left", "text-offset": [1.1, 0], "text-optional": true, "text-max-width": 12 },
+      "text-anchor": "left", "text-offset": [1.3, 0], "text-optional": true, "text-max-width": 12 },
     paint: { "text-color": INK, "text-halo-color": PAPER, "text-halo-width": 2 } });
   map.on("click", "sights", e => { e.preventDefault(); openSight(e.features[0].properties.id, true); });
   map.on("mouseenter", "sights", () => map.getCanvas().style.cursor = "pointer");
@@ -247,6 +250,23 @@ STOPS.forEach(s => {
   b.onclick = () => openStop(s.id, true); chips.appendChild(b);
 });
 setTimeout(() => document.getElementById("hint").style.opacity = 0, 5000);
+// нижний список: колесо мыши листает вбок, можно тянуть мышью, стрелки по краям
+(() => {
+  const sc = chips, step = () => sc.clientWidth * .7;
+  sc.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  let down = null, moved = false;
+  sc.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; down = { x: e.clientX, l: sc.scrollLeft }; moved = false; });
+  addEventListener("pointermove", e => { if (!down) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 4) moved = true; sc.scrollLeft = down.l - dx; });
+  addEventListener("pointerup", () => { down = null; });
+  sc.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  const upd = () => { document.getElementById("chPrev").hidden = sc.scrollLeft < 4; document.getElementById("chNext").hidden = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 4; };
+  document.getElementById("chPrev").onclick = () => sc.scrollBy({ left: -step(), behavior: "smooth" });
+  document.getElementById("chNext").onclick = () => sc.scrollBy({ left: step(), behavior: "smooth" });
+  sc.addEventListener("scroll", upd); addEventListener("resize", upd); setTimeout(upd, 50);
+})();
+const pinHTML = (p, c) => `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(pinSVG(p, c))}" width="18" height="18" alt="">`;
+document.getElementById("legend").innerHTML = `<span><i class="s"></i>паром</span><span><i class="l"></i>по дороге</span><span><i class="a"></i>самолёт</span>
+  <span>${pinHTML("must", "star")}обязательно</span><span>${pinHTML("opt", "dot")}если будет время</span><span>${pinHTML("home", "house")}жильё</span><span>${pinHTML("transport", "plane")}транспорт</span>`;
 
 // ---------- фото: своё (img/) → Википедия → рисунок ----------
 const WIKI = {};

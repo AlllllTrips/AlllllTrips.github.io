@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Страна</title>
+<meta name="theme-color" content="#f7f4ee">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<div class="wide">
+  <nav class="crumbs"><a class="back" href="./"><span data-i="back"></span>Все страны</a><span id="sw"></span></nav>
+  <header class="banner" id="banner"></header>
+  <div class="cgrid">
+    <main id="main"></main>
+    <aside id="side"></aside>
+  </div>
+</div>
+<script src="icons.js"></script>
+<script src="data.js"></script>
+<script src="checklist.js"></script>
+<script src="trip.js"></script>
+<script>
+(() => {
+const { COUNTRY, ORDER, day, today, esc, progress, nextUp, due, checked } = TRIPX;
+const c = COUNTRY[new URLSearchParams(location.search).get("c")] ? new URLSearchParams(location.search).get("c") : "ph";
+const C = COUNTRY[c];
+document.title = C.name;
+document.querySelectorAll("[data-i]").forEach(s => s.outerHTML = ICON(s.dataset.i, 16));
+document.getElementById("sw").innerHTML = ORDER.map(k => `<a class="${k === c ? "on" : ""}" href="country.html?c=${k}">${COUNTRY[k].name}</a>`).join("");
+document.getElementById("banner").style.backgroundImage = `url(${C.photo})`;
+document.getElementById("banner").innerHTML = `<div class="in"><span class="when">${C.dates}</span><h1>${C.name}</h1><p>${esc(C.short)}</p></div>`;
+const stops = TRIP.stops.filter(s => (s.country || "ph") === c);
+const cur = [...TRIP.stops].reverse().find(s => s.start && day(s.start) <= today);
+
+// ---- маршрут ----
+let main = "";
+if (stops.length) main += `<h2>Маршрут <small>${stops.length} ${stops.length === 1 ? "остановка" : "остановок"}</small></h2>
+  <div class="stopcards">${stops.map(s => `<a class="stopcard${cur && cur.id === s.id ? " now" : ""}" href="map.html?c=${c}#${s.id}">
+    <img src="${s.photo}" alt="" loading="lazy"><span class="t"><span class="top"><i>${s.n}</i><b>${esc(s.ru)}</b></span>
+    <small class="meta">${esc(s.dates)} · ${esc(s.dur)}${(n => n ? ` · мест: ${n}` : "")(s.sights.filter(x => x.p !== "home" && x.p !== "transport").length)}</small>
+    <span class="lead">${esc(s.lead || "")}</span></span></a>`).join("")}</div>`;
+if (c === "vn") main += `<h2>Домой <small>конец января</small></h2>
+  <ul class="group"><li><a class="row" href="checklist.html#vn">${ICON("plane")}<span class="t"><b>Нячанг → Казахстан</b><small>Прямой рейс Air Astana. Дату решить в Нячанге, билет купить, как решишь</small></span>${checked("home-ticket") ? `<span class="end">куплен</span>` : due("2027-01-10")}</a></li>
+  <li><div class="row">${ICON("checks")}<span class="t"><b>Вьетнам — до 30 дней без визы</b><small>Если остаёшься дольше, e-visa нужна заранее</small></span></div></li></ul>`;
+document.getElementById("main").innerHTML = main;
+
+// ---- справа: карта, чек-лист, английский ----
+let side = "";
+{
+  side += `<a class="tool" href="map.html?c=${c}"><span class="h">${ICON("map")}<b>Карта</b>${ICON("next", 16)}</span><img class="mini" src="img/map-${c}.jpg" alt="Карта маршрута"><small>Остановки, места и дорога от жилья</small></a>`;
+}
+const ck = C.checks, p = progress(c), nx = nextUp(ck);
+side += `<a class="tool" href="checklist.html#${ck}"><span class="h">${ICON("checks")}<b>Чек-лист</b><span class="end">${p.done} из ${p.all}</span>${ICON("next", 16)}</span>
+  <span class="meter"><i style="width:${p.done / p.all * 100}%"></i></span>
+  ${nx.length ? `<ul class="next">${nx.map(i => `<li><span>${esc(i.t)}</span>${due(i.by)}</li>`).join("")}</ul>` : `<small>Всё сделано</small>`}</a>`;
+if (c === "ph") {
+  let e = {}; try { e = JSON.parse(localStorage.getItem("en") || "{}"); } catch (er) {}
+  const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const L = Object.values(e.c || {}).filter(x => x.b >= 3).length;
+  side += `<a class="tool" href="english.html"><span class="h">${ICON("lang")}<b>Английский</b>${ICON("next", 16)}</span>
+    <span class="nums"><span><b>${Math.min(20, (e.days || {})[k] || 0)}/20</b>сегодня</span><span><b>${L}</b>фраз выучено</span></span>
+    <small>Карточки, тест, на слух, диалоги: граница, Grab, жильё, туры</small></a>`;
+}
+
+document.getElementById("side").innerHTML = side;
+
+})();
+</script>
+</body>
+</html>

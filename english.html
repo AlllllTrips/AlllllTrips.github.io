@@ -11,23 +11,30 @@
 <link rel="stylesheet" href="pages.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="top"><a class="back" href="./"><span data-i="back"></span>Главная</a></div>
-  <h1>Английский для Филиппин</h1>
-  <p class="sub">Английский на Филиппинах понимают почти все. Говори просто и медленно, добавляй please и thank you, к старшим — sir или ma'am</p>
-  <div class="stat" id="today"></div>
-  <nav class="tabs" id="tabs"></nav>
-  <label class="topic" id="topicRow" hidden>Тема <select id="topic"></select></label>
-  <div class="pane" id="p-plan"></div>
-  <div class="pane" id="p-cards" hidden></div>
-  <div class="pane" id="p-quiz" hidden></div>
-  <div class="pane" id="p-listen" hidden></div>
-  <div class="pane" id="p-build" hidden></div>
-  <div class="pane" id="p-talk" hidden></div>
-  <div class="pane" id="p-list" hidden>
-    <input class="search" id="q" type="search" placeholder="Поиск: такси, сдача, вода…" autocomplete="off">
-    <nav class="toc" id="toc"></nav>
-    <div id="list"></div>
+<div class="wide">
+  <nav class="crumbs"><a class="back" href="country.html?c=ph"><span data-i="back"></span>Филиппины</a></nav>
+  <div class="en-grid">
+    <aside>
+      <h1>Английский</h1>
+      <p class="sub">Говори просто и медленно, добавляй please и thank you, к старшим — sir или ma'am</p>
+      <div class="stat" id="today"></div>
+      <nav class="modes" id="tabs" aria-label="Разделы"></nav>
+    </aside>
+    <main>
+      <label class="topic" id="topicRow" hidden>Тема <select id="topic"></select></label>
+      <div class="pane" id="p-plan"></div>
+      <div class="pane ex" id="p-cards" hidden></div>
+      <div class="pane ex" id="p-quiz" hidden></div>
+      <div class="pane ex" id="p-listen" hidden></div>
+      <div class="pane ex" id="p-build" hidden></div>
+      <div class="pane" id="p-gram" hidden></div>
+      <div class="pane ex" id="p-talk" hidden></div>
+      <div class="pane" id="p-list" hidden>
+        <input class="search" id="q" type="search" placeholder="Поиск: такси, сдача, вода" autocomplete="off">
+        <nav class="toc" id="toc"></nav>
+        <div id="list"></div>
+      </div>
+    </main>
   </div>
 </div>
 <script>
@@ -114,6 +121,7 @@ const P = [
 ];
 </script>
 <script src="icons.js"></script>
+<script src="grammar.js"></script>
 <script src="english.js"></script>
 </body>
 </html>

@@ -15,24 +15,22 @@
 <body>
 <div id="map" aria-label="Карта маршрута"></div>
 
-<header class="title"><span class="nav-top"><a class="home" href="./" aria-label="На главную">Главная</a><a class="ctry" data-country="ph" href="map.html?c=ph">Филиппины</a><a class="ctry" data-country="vn" href="map.html?c=vn">Вьетнам</a></span><b id="ttl"></b><span id="rt"></span></header>
+<a class="backbtn" id="back" href="country.html?c=ph" aria-label="Назад к стране"></a>
+<header class="title"><b id="ttl"></b><span id="rt"></span></header>
 <div class="ctrl">
-  <button id="zin" aria-label="Приблизить">+</button>
-  <button id="zout" aria-label="Отдалить">−</button>
-  <button id="zall" aria-label="Весь маршрут" title="Весь маршрут">⤢</button>
-  <button id="sat" class="txt" aria-pressed="false" title="Спутниковые снимки">Спутник</button>
+  <button id="zin" aria-label="Приблизить" title="Приблизить" data-i="plus"></button>
+  <button id="zout" aria-label="Отдалить" title="Отдалить" data-i="minus"></button>
+  <button id="zall" aria-label="Весь маршрут" title="Весь маршрут" data-i="fit"></button>
+  <button id="sat" aria-pressed="false" aria-label="Спутник" title="Спутниковые снимки" data-i="layers"></button>
 </div>
 <div class="hint" id="hint">Нажми на город, дальше листай стрелками</div>
-<div class="legend" id="legend">
-  <span><i class="s"></i>паром</span><span><i class="l"></i>по дороге</span><span><i class="a"></i>самолёт</span>
-  <span><b class="star">★</b>обязательно</span><span><b class="dot" style="background:#f5b031"></b>если будет время</span><span><b class="house"></b>жильё</span><span><b class="dot sm" style="background:#fff"></b>транспорт</span>
-</div>
-<nav class="chips" id="chips" aria-label="Остановки"></nav>
+<div class="legend" id="legend"></div>
+<div class="chipbar"><button class="chipnav prev" id="chPrev" aria-label="Листать влево"></button><nav class="chips" id="chips" aria-label="Остановки"></nav><button class="chipnav next" id="chNext" aria-label="Листать вправо"></button></div>
 
 <aside class="sheet" id="sheet" aria-live="polite">
   <div class="grab"></div>
   <nav class="sheet-nav" id="sheetNav" aria-label="Листать"></nav>
-  <button class="close" id="close" aria-label="Закрыть">×</button>
+  <button class="close" id="close" aria-label="Закрыть"></button>
   <div class="sheet-scroll" id="sheetBody"></div>
 </aside>
 

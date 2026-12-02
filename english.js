@@ -62,16 +62,20 @@ function renderHead() {
 }
 
 // ---- вкладки ----
-const TABS = { plan: "План", cards: "Карточки", quiz: "Тест", listen: "На слух", build: "Собери", talk: "Диалоги", list: "Все фразы" };
+let booted = false;
+const TABS = { plan: ["План", "cal", "что выучить к какой дате"], cards: ["Карточки", "layers", "вспомнить фразу"], quiz: ["Тест", "help", "выбрать перевод"],
+  listen: ["На слух", "sound", "понять по звуку"], build: ["Собери", "puzzle", "фраза из слов"], gram: ["Грамматика", "book", "правило и задания"],
+  talk: ["Диалоги", "chat", "граница, Grab, кафе"], list: ["Все фразы", "list", "поиск и озвучка"] };
 let topic = "due"; // due — что пора повторить, all — всё, или индекс темы
-$("#tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join("");
+$("#tabs").innerHTML = Object.entries(TABS).map(([k, [n, ic, d]]) => `<button data-tab="${k}">${ICON(ic, 18)}<span>${n}<small>${d}</small></span></button>`).join("");
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) open(b.dataset.tab); });
 function open(tab) {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   document.querySelectorAll(".pane").forEach(p => p.hidden = p.id !== "p-" + tab);
   $("#topicRow").hidden = !["cards", "quiz", "listen", "build"].includes(tab);
   try { localStorage.setItem("en-tab", tab); } catch (e) {}
-  ({ plan: renderPlan, cards: nextCard, quiz: nextQuiz, listen: nextListen, build: nextBuild, talk: renderTalks, list: () => {} })[tab]();
+  ({ plan: renderPlan, cards: nextCard, quiz: nextQuiz, listen: nextListen, build: nextBuild, gram: renderGram, talk: renderTalks, list: () => {} })[tab]();
+  if (booted && innerWidth < 960) $("#tabs").scrollIntoView({ block: "start", behavior: "smooth" });
 }
 // выбор темы для упражнений
 const topicSel = $("#topic");
@@ -262,6 +266,46 @@ $("#q").addEventListener("input", e => {
   list.querySelectorAll("section").forEach(s => s.hidden = q && !s.querySelector("li:not([hidden])"));
 });
 
+// ---- грамматика: правило, потом задания «вставь слово» с объяснением ----
+S.g = S.g || {};
+function renderGram() {
+  $("#p-gram").innerHTML = `<p class="tip">Правило коротко, потом 8 заданий: вставь пропущенное слово. После ответа — почему так</p>
+    <div class="gram">${GRAMMAR.map((g, i) => `<button data-g="${i}"><b>${esc(g.t)}</b><small>${esc(g.s)}</small>
+      <span class="score">${S.g[g.id] != null ? `лучший результат ${S.g[g.id]} из ${g.q.length}` : "ещё не пройдено"}</span></button>`).join("")}</div>`;
+  $("#p-gram").querySelectorAll("[data-g]").forEach(b => b.onclick = () => lesson(+b.dataset.g));
+}
+function lesson(gi) {
+  const g = GRAMMAR[gi], el = $("#p-gram"), qs = shuffle(g.q); let n = 0, score = 0;
+  const head = `<button class="back-l" id="gb">Все темы</button><h3 style="margin-top:8px">${esc(g.t)}</h3>`;
+  el.innerHTML = head + `<div class="rule">${g.rule}</div><div class="acts"><button class="btn main" id="go">К заданиям</button></div>`;
+  $("#gb").onclick = renderGram; $("#go").onclick = () => ask();
+  function ask() {
+    if (n >= qs.length) {
+      S.g[g.id] = Math.max(S.g[g.id] || 0, score); save();
+      el.innerHTML = head + `<div class="gq"><p class="res ${score >= 6 ? "ok" : "bad"}" style="font-size:16px">${score} из ${qs.length} верно</p>
+        <p class="why">${score === qs.length ? "Тема усвоена" : score >= 6 ? "Хорошо. Ошибки — перечитай правило" : "Перечитай правило и пройди ещё раз"}</p></div>
+        <div class="acts"><button class="btn" id="rule">Правило</button><button class="btn main" id="again">Ещё раз</button></div>`;
+      $("#gb").onclick = renderGram; $("#again").onclick = () => lesson(gi); $("#rule").onclick = () => lesson(gi);
+      return;
+    }
+    const [s, opts, ru, why] = qs[n], order = shuffle(opts);
+    el.innerHTML = head + `<details class="rule" style="padding:10px 16px"><summary style="cursor:pointer;font-weight:600">Правило</summary>${g.rule}</details>
+      <div class="gq"><span class="count-q">${n + 1} из ${qs.length}</span>
+      <div class="s">${esc(s).replace("___", "<u>&nbsp;?&nbsp;</u>")}</div><div class="ru">${esc(ru)}</div>
+      <div class="opts">${order.map(o => `<button>${esc(o)}</button>`).join("")}</div><div class="acts"></div></div>`;
+    $("#gb").onclick = renderGram;
+    el.querySelectorAll(".opts button").forEach(b => b.onclick = () => {
+      const ok = b.textContent === opts[0];
+      el.querySelectorAll(".opts button").forEach(x => { x.disabled = true; if (x.textContent === opts[0]) x.classList.add("ok"); });
+      if (!ok) b.classList.add("bad"); else score++;
+      const full = s.replace("___", opts[0] === "—" ? "" : opts[0]).replace(/\s+/g, " ");
+      el.querySelector(".s").innerHTML = esc(s).replace("___", `<u>${esc(opts[0])}</u>`);
+      S.days[todayS()] = (S.days[todayS()] || 0) + 1; save(); renderHead(); say(full);
+      el.querySelector(".gq .acts").innerHTML = `<p class="why"><b class="res ${ok ? "ok" : "bad"}">${ok ? "Верно" : "Неверно"}.</b> ${esc(why)}</p><button class="btn main">Дальше</button>`;
+      el.querySelector(".gq .acts .btn").onclick = () => { n++; ask(); };
+    });
+  }
+}
 renderHead();
-open(localStorage.getItem("en-tab") || "plan");
+open(TABS[localStorage.getItem("en-tab")] ? localStorage.getItem("en-tab") : "plan"); booted = true;
 })();

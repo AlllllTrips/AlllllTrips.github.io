@@ -152,3 +152,21 @@ button:focus-visible,.chip:focus-visible,.list li:focus-visible{outline:3px soli
 body.sheet-open .legend{display:none}
 .title .nav-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.title .nav-top .home{margin:0 4px 0 0}.title .ctry{font:800 12px Manrope;color:#cfe5d2;text-decoration:none;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:2px 9px}.title .ctry.on{background:var(--mango);border-color:var(--mango);color:var(--ink)}
 .legs .g{color:#5e554a}.legs .g .ic{width:18px;height:18px}.legs b{font-weight:600}.legs .t{font-weight:600}
+/* кнопки карты: один вид, иконки */
+.ctrl button{width:44px;height:44px;border-radius:12px;font:inherit;color:#fff}
+.ctrl button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.ctrl button .ic,.backbtn .ic{display:block}
+.backbtn{position:fixed;left:12px;top:12px;z-index:7;height:44px;display:flex;align-items:center;gap:6px;padding:0 14px 0 10px;border-radius:12px;background:var(--panel);backdrop-filter:blur(8px);color:#fff;text-decoration:none;font:600 14px Manrope}
+.title{top:64px}
+@media(max-width:819px){body.sheet-open .backbtn{top:12px}}
+.close{display:grid;place-items:center;font:inherit}
+.legend img{width:18px;height:18px;margin:0 3px}
+.legend{font-weight:600}
+/* нижний список остановок со стрелками */
+.chipbar{position:fixed;left:0;right:0;bottom:0;z-index:5}
+.chipbar .chips{position:static}
+.chips{cursor:grab}
+.chips:active{cursor:grabbing}
+.chipnav{display:none;position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;place-items:center}
+.chipnav.prev{left:8px}.chipnav.next{right:8px}
+@media(min-width:820px){.chipnav{display:grid}.chipnav[hidden]{display:none}}

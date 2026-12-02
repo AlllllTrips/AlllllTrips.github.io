@@ -11,8 +11,8 @@
 <link rel="stylesheet" href="pages.css">
 </head>
 <body>
-<div class="wrap" id="root">
-  <div class="top"><a class="back" href="./"><span data-i="back"></span>Главная</a></div>
+<div class="wide" id="root">
+  <nav class="crumbs"><a class="back" id="back" href="./"><span data-i="back"></span><span id="backT">Все страны</span></a></nav>
   <h1>Чек-лист: ничего не забыть</h1>
   <p class="sub">Отметки сохраняются на этом телефоне. Красным — что уже пора сделать</p>
   <nav class="jump"><a href="#ph">Филиппины</a><a href="#vn">Вьетнам и домой</a></nav>
@@ -38,8 +38,11 @@ function due(by) {
 const list = document.getElementById("list");
 const CN = { ph: "Филиппины", vn: "Вьетнам и домой" };
 let lastC = null;
-list.innerHTML = CHECKS.map(g => { const c = g.c || "ph", head = c !== lastC ? `<h2 id="${c}">${CN[c]} <small>${CHECKS.filter(x => (x.c || "ph") === c).flatMap(x => x.items).length}</small></h2>` : ""; lastC = c; return head + `<h3>${esc(g.g)}</h3><ul class="chk">${g.items.map(it => `<li class="${st[it.id] ? "done" : ""}">
-  <label><input type="checkbox" data-id="${it.id}" ${st[it.id] ? "checked" : ""}><span class="t"><b>${esc(it.t)}</b>${it.n ? `<small>${esc(it.n)}</small>` : ""}</span>${st[it.id] ? "" : due(it.by)}</label></li>`).join("")}</ul>`; }).join("");
+list.innerHTML = CHECKS.map(g => { const c = g.c || "ph", head = c !== lastC ? (lastC ? "</div>" : "") + `<h2 id="${c}">${CN[c]} <small>${CHECKS.filter(x => (x.c || "ph") === c).flatMap(x => x.items).length}</small></h2><div class="cols">` : ""; lastC = c; return head + `<section><h3>${esc(g.g)}</h3><ul class="chk">${g.items.map(it => `<li class="${st[it.id] ? "done" : ""}">
+  <label><input type="checkbox" data-id="${it.id}" ${st[it.id] ? "checked" : ""}><span class="t"><b>${esc(it.t)}</b>${it.n ? `<small>${esc(it.n)}</small>` : ""}</span>${st[it.id] ? "" : due(it.by)}</label></li>`).join("")}</ul></section>`; }).join("") + "</div>";
+// назад — на страницу страны, откуда пришли
+const fromC = location.hash === "#vn" ? "vn" : location.hash === "#ph" ? "ph" : null;
+if (fromC) { document.getElementById("back").href = `country.html?c=${fromC}`; document.getElementById("backT").textContent = fromC === "vn" ? "Вьетнам" : "Филиппины"; }
 const all = CHECKS.flatMap(g => g.items);
 function upd() {
   const n = all.filter(i => st[i.id]).length;
