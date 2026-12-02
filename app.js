@@ -1,11 +1,28 @@
 (() => {
 const T = window.TRIP, ROUTES = window.ROUTES || [];
-document.getElementById("ttl").textContent = T.title;
-document.getElementById("rt").textContent = T.route;
 
-const STOPS = T.stops, SIGHT = {}, STOP = {};
-STOPS.forEach((s, i) => { s.i = i; STOP[s.id] = s; s.sights.forEach(t => { t.stop = s; SIGHT[t.id] = t; }); });
-const LEGS = T.legs.map((l, i) => ({ ...l, i, coords: ROUTES[i]?.coords || l.pts, km: ROUTES[i]?.km }));
+// ---------- страна: у Филиппин и Вьетнама свои карты (map.html?c=ph / ?c=vn) ----------
+const COUNTRIES = {
+  ph: { title: "Филиппины, 11 дек – 9 янв", route: "Манила → Пуэрто-Принсеса → Эль-Нидо → Порт-Бартон → Пуэрто-Принсеса → Пинатубо → Тагайтай → вылет" },
+  vn: { title: "Вьетнам, с 9 янв", route: "Хошимин → Нячанг · до 30 дней без визы · домой — Air Astana" }
+};
+const countryOf = s => s.country || "ph";
+const qs = new URLSearchParams(location.search).get("c");
+const hashStop = T.stops.find(s => s.id === decodeURIComponent(location.hash.slice(1)));
+const todayStop = [...T.stops].reverse().find(s => s.start && s.start <= new Date().toISOString().slice(0, 10));
+const C = COUNTRIES[qs] ? qs : hashStop ? countryOf(hashStop) : todayStop && new Date().toISOString().slice(0, 10) <= "2027-02-08" ? countryOf(todayStop) : "ph";
+// ссылка вида map.html#nhatrang на карте не той страны — переходим на нужную
+if (hashStop && countryOf(hashStop) !== C) { location.replace(`map.html?c=${countryOf(hashStop)}#${hashStop.id}`); return; }
+document.getElementById("ttl").textContent = COUNTRIES[C].title;
+document.getElementById("rt").textContent = COUNTRIES[C].route;
+document.title = COUNTRIES[C].title + " — карта";
+document.querySelectorAll("[data-country]").forEach(a => a.classList.toggle("on", a.dataset.country === C));
+
+const STOPS = T.stops.filter(s => countryOf(s) === C), SIGHT = {}, STOP = {};
+STOPS.forEach((s, i) => { s.i = i; s.n = i + 1; STOP[s.id] = s; s.sights.forEach(t => { t.stop = s; SIGHT[t.id] = t; }); });
+// отрезок принадлежит стране, куда он ведёт; вылет из Манилы показываем на карте Филиппин
+const legCountry = l => l.to === "nhatrang" && /NAIA/.test(l.from) ? "ph" : countryOf(T.stops.find(s => s.id === l.to));
+const LEGS = T.legs.map((l, i) => ({ ...l, i, coords: ROUTES[i]?.coords || l.pts, km: ROUTES[i]?.km })).filter(l => legCountry(l) === C);
 const LABEL_SIDE = { manila: "left", angeles: "left", tagaytay: "left", puerto: "top" };
 const MIN_ZOOM = { puerto: 11.5, departure: 9.5 };            // чтобы не наслаивались на соседние точки
 const PRI = { must: "★ обязательно", opt: "если будет время", home: "жильё", transport: "транспорт", view: "смотреть издалека" };
@@ -14,11 +31,10 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 const isWide = () => innerWidth >= 820;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// весь маршрут: на широком экране вместе с Нячангом, на телефоне — Филиппины (иначе всё сжимается в точку)
+// вся страна: остановки, их места и дороги (без дальних перелётов — иначе всё сжимается в точку)
 const box = pts => { const lo = pts.map(p => p[0]), la = pts.map(p => p[1]); return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]]; };
-const ALL_WORLD = box(LEGS.flatMap(l => l.coords).concat(STOPS.map(s => s.ll)));
-const ALL_PH = box(LEGS.filter(l => l.to !== "nhatrang").flatMap(l => l.coords).concat(STOPS.filter(s => s.id !== "nhatrang").map(s => s.ll)));
-const allBounds = () => isWide() ? ALL_WORLD : ALL_PH;
+const ALL = box(LEGS.filter(l => l.kind !== "air").flatMap(l => l.coords).concat(STOPS.map(s => s.ll), C === "vn" ? STOPS.flatMap(s => s.sights.map(t => t.ll)) : []));
+const allBounds = () => ALL;
 
 // ---------- карта ----------
 const map = new maplibregl.Map({

@@ -78,3 +78,4 @@ button{font:inherit}
 .chk li.done b{text-decoration:line-through}
 .hide-done .chk li.done{display:none}
 .grp-c{font-size:13px;color:var(--muted);font-weight:800}
+h2[id]{scroll-margin-top:70px}

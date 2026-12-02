@@ -118,7 +118,7 @@ stops: [
   sights:[
    {id:"naia2",ru:"Аэропорт NAIA, терминал 1",en:"Ninoy Aquino International Airport",ll:[121.0045,14.5086],p:"transport",noroute:true,go:"Grab из Тагайтая, около 2 часов. В терминале быть к 00:45.",wiki:"Ninoy_Aquino_International_Airport",photo:"img/w-ninoy-aquino-international-airport.jpg",credit:"Patrickroque01, CC BY-SA 4.0",creditUrl:"https://commons.wikimedia.org/wiki/File:NAIA_Complex_from_air_(Pasay;_01-09-2023).jpg",d:"Терминал 1. Вылет 9 января в 3:45."}]},
 
- {id:"nhatrang",start:"2027-01-09",n:9,ru:"Нячанг",en:"Nha Trang, Vietnam",ll:[109.19,12.24],base:[109.19,12.24],dates:"с 9 янв",dur:"до 30 дней",zoom:11.5,wiki:"Nha_Trang",photo:"img/w-nha-trang.jpg",credit:"Kaz Ish, CC BY-SA 3.0",creditUrl:"https://commons.wikimedia.org/wiki/File:Nha_Trang_,_Vietnam_-_panoramio_(35).jpg",
+ {id:"nhatrang",country:"vn",start:"2027-01-09",n:1,ru:"Нячанг",en:"Nha Trang, Vietnam",ll:[109.19,12.24],base:[109.19,12.24],dates:"с 9 янв",dur:"до 30 дней",zoom:11.5,wiki:"Nha_Trang",photo:"img/w-nha-trang.jpg",credit:"Kaz Ish, CC BY-SA 3.0",creditUrl:"https://commons.wikimedia.org/wiki/File:Nha_Trang_,_Vietnam_-_panoramio_(35).jpg",
   how:"Прилёт в аэропорт Камрань, до города 35 км.",
   lead:"Дальше Вьетнам: море и горы над бухтой. Домой — прямой рейс Air Astana.",
   tip:"Без визы с паспортом Казахстана — до 30 дней.",

@@ -22,19 +22,22 @@
 
   <h2>Филиппины <span class="pill">11 дек – 9 янв</span></h2>
   <div class="tiles">
-    <a class="tile main" href="map.html"><span class="ic">🗺️</span><b>Карта маршрута</b><span>Остановки, места, как добраться от жилья</span></a>
-    <a class="tile" href="checklist.html"><span class="ic">✅</span><b>Чек-лист</b><span id="chk">Билеты, жильё, eTravel, регистрации</span><span class="bar"><i id="chkbar" style="width:0"></i></span></a>
+    <a class="tile main" href="map.html?c=ph"><span class="ic">🗺️</span><b>Карта Филиппин</b><span>8 остановок, места, как добраться от жилья</span></a>
+    <a class="tile" href="checklist.html#ph"><span class="ic">✅</span><b>Чек-лист Филиппин</b><span id="chk">Билеты, жильё, eTravel, регистрации</span><span class="bar"><i id="chkbar" style="width:0"></i></span></a>
     <a class="tile" href="english.html"><span class="ic">💬</span><b>Английский</b><span>Фразы для границы, Grab, жилья, туров и кафе</span></a>
   </div>
   <ul class="stops" id="stops"></ul>
 
   <h2>Вьетнам <span class="pill">с 9 янв</span></h2>
-  <div class="card two">
+  <div class="tiles">
+    <a class="tile main" href="map.html?c=vn"><span class="ic">🗺️</span><b>Карта Вьетнама</b><span>Нячанг: места и как добраться</span></a>
+    <a class="tile" href="checklist.html#vn"><span class="ic">✅</span><b>Чек-лист Вьетнама</b><span id="chkvn">Виза, песо, билет домой</span></a>
+  </div>
+  <div class="card two" style="margin-top:10px">
     <img src="img/w-nha-trang.jpg" alt="Нячанг">
     <div>
       <b>Нячанг</b>
       <p class="muted">Перелёт 9 января через Хошимин, прилёт в Камрань. Без визы до 30 дней. Пара недель отдыха: море, Хон Чонг, башни По Нагар.</p>
-      <a href="map.html#nhatrang">Нячанг на карте →</a>
     </div>
   </div>
 
@@ -51,7 +54,7 @@
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const day = d => { const x = new Date(d + "T00:00:00"); return x; };
 const today = new Date(); today.setHours(0, 0, 0, 0);
-const stops = TRIP.stops.filter(s => s.id !== "nhatrang");
+const stops = TRIP.stops.filter(s => (s.country || "ph") === "ph");
 const cur = [...TRIP.stops].reverse().find(s => s.start && day(s.start) <= today);
 // обратный отсчёт или где ты сейчас
 const left = Math.round((day("2026-12-11") - today) / 864e5);
@@ -59,13 +62,16 @@ const c = document.getElementById("count");
 if (left > 0) c.textContent = `До вылета ${left} ${left % 10 === 1 && left % 100 !== 11 ? "день" : [2, 3, 4].includes(left % 10) && ![12, 13, 14].includes(left % 100) ? "дня" : "дней"}`;
 else if (cur) c.textContent = `Сейчас: ${cur.ru}, ${cur.dates}`;
 else c.remove();
-document.getElementById("stops").innerHTML = stops.map(s => `<li><a href="map.html#${s.id}" class="${cur && cur.id === s.id ? "now" : ""}"><i>${s.n}</i><b>${esc(s.ru)}</b><small>${esc(s.dates)}</small></a></li>`).join("");
+document.getElementById("stops").innerHTML = stops.map(s => `<li><a href="map.html?c=ph#${s.id}" class="${cur && cur.id === s.id ? "now" : ""}"><i>${s.n}</i><b>${esc(s.ru)}</b><small>${esc(s.dates)}</small></a></li>`).join("");
 // прогресс чек-листа
 let st = {}; try { st = JSON.parse(localStorage.getItem("checks") || "{}"); } catch (e) {}
-const all = CHECKS.flatMap(g => g.items), done = all.filter(i => st[i.id]).length;
-const late = all.filter(i => !st[i.id] && i.by && day(i.by) < today).length;
-document.getElementById("chk").textContent = `Сделано ${done} из ${all.length}` + (late ? ` · просрочено ${late}` : "");
-document.getElementById("chkbar").style.width = (done / all.length * 100) + "%";
+const prog = c => { const all = CHECKS.filter(g => (g.c || "ph") === c).flatMap(g => g.items), done = all.filter(i => st[i.id]).length;
+  const late = all.filter(i => !st[i.id] && i.by && day(i.by) < today).length;
+  return { all: all.length, done, txt: `Сделано ${done} из ${all.length}` + (late ? ` · просрочено ${late}` : "") }; };
+const ph = prog("ph"), vn = prog("vn");
+document.getElementById("chk").textContent = ph.txt;
+document.getElementById("chkbar").style.width = (ph.done / ph.all * 100) + "%";
+document.getElementById("chkvn").textContent = vn.txt;
 document.getElementById("homeState").textContent = st["home-ticket"] ? "Билет домой куплен ✓" : "Билет домой ещё не куплен.";
 })();
 </script>

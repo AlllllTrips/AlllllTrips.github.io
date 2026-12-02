@@ -14,6 +14,7 @@
 <div class="wrap" id="root">
   <div class="top"><a class="back" href="./">← Главная</a></div>
   <h1>Чек-лист: ничего не забыть</h1>
+  <nav class="toc"><a href="#ph">Филиппины</a><a href="#vn">Вьетнам и домой</a></nav>
   <p class="sub">Отмечай галочками — отметки сохраняются на этом устройстве. Красным — что уже пора сделать.</p>
   <div class="prog"><div class="row"><span id="cnt"></span><label><input type="checkbox" id="hide"> скрыть сделанное</label></div><div class="bar"><i id="bar"></i></div></div>
   <div id="list"></div>
@@ -33,8 +34,10 @@ function due(by) {
   return `<span class="due ${cls}">${txt}</span>`;
 }
 const list = document.getElementById("list");
-list.innerHTML = CHECKS.map(g => `<h3>${esc(g.g)}</h3><ul class="chk">${g.items.map(it => `<li class="${st[it.id] ? "done" : ""}">
-  <label><input type="checkbox" data-id="${it.id}" ${st[it.id] ? "checked" : ""}><span class="t"><b>${esc(it.t)}</b>${it.n ? `<small>${esc(it.n)}</small>` : ""}</span>${st[it.id] ? "" : due(it.by)}</label></li>`).join("")}</ul>`).join("");
+const CN = { ph: "Филиппины", vn: "Вьетнам и домой" };
+let lastC = null;
+list.innerHTML = CHECKS.map(g => { const c = g.c || "ph", head = c !== lastC ? `<h2 id="${c}">${CN[c]}</h2>` : ""; lastC = c; return head + `<h3>${esc(g.g)}</h3><ul class="chk">${g.items.map(it => `<li class="${st[it.id] ? "done" : ""}">
+  <label><input type="checkbox" data-id="${it.id}" ${st[it.id] ? "checked" : ""}><span class="t"><b>${esc(it.t)}</b>${it.n ? `<small>${esc(it.n)}</small>` : ""}</span>${st[it.id] ? "" : due(it.by)}</label></li>`).join("")}</ul>`; }).join("");
 const all = CHECKS.flatMap(g => g.items);
 function upd() {
   const n = all.filter(i => st[i.id]).length;
