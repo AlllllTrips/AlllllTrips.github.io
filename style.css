@@ -170,3 +170,9 @@ body.sheet-open .legend{display:none}
 .chipnav{display:none;position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;place-items:center}
 .chipnav.prev{left:8px}.chipnav.next{right:8px}
 @media(min-width:820px){.chipnav{display:grid}.chipnav[hidden]{display:none}}
+/* транспорт на маршруте: кружок с иконкой, обводка цвета линии */
+.mover{filter:none}
+.mover .mv{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;color:#1d3a2e;border:2.5px solid #f5b031;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.mover.sea .mv{border-color:#1f7f99}
+.mover.air .mv{border-color:#6b7a74;width:28px;height:28px}
+.mover .mv svg{transition:transform .3s}

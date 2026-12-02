@@ -86,12 +86,7 @@ function pinSVG(p, cat) {
 const pinImage = (p, cat) => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null);
   im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(pinSVG(p, cat)); });
 window.pinSVG = pinSVG;
-const ICONS = {
-  boat: `<svg width="42" height="27" viewBox="-22 -24 44 28"><path d="M-21 0 Q0 2 20 -1" stroke="#20323a" stroke-width="1.3" fill="none"/><path d="M-18 -5 Q-8 -10 0 -10 Q8 -10 18 -5" stroke="#20323a" stroke-width="1.4" fill="none"/><path d="M-16 -3 Q-5 4 15 -1 L18 -5 Q2 -1 -16 -3Z" fill="#fff"/><path d="M-15 -2 Q-3 3 15 -2" stroke="#2c6fb8" stroke-width="1.6" fill="none"/><rect x="-8" y="-15" width="14" height="2.4" rx="1" fill="#e2475c"/><path d="M-6 -13 V-5 M4 -13 V-4" stroke="#20323a" stroke-width="1"/></svg>`,
-  plane: `<svg width="30" height="30" viewBox="-20 -20 40 40"><path d="M0 -18 Q2 -18 2 -12 V-4 L17 4 V8 L2 3 V12 L7 16 V18 L0 16 L-7 18 V16 L-2 12 V3 L-17 8 V4 L-2 -4 V-12 Q-2 -18 0 -18Z" fill="#fff" stroke="#20323a" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
-  van: `<svg width="34" height="17" viewBox="-20 -16 40 18"><path d="M-17 -2 V-12 Q-17 -14 -15 -14 H8 Q11 -14 13 -10 L17 -6 V-2Z" fill="#f5b031" stroke="#20323a" stroke-width="1.2"/><path d="M-13 -11 H-6 V-7 H-13Z M-4 -11 H3 V-7 H-4Z M5 -11 H9 L12 -7 H5Z" fill="#cfe7f0"/><circle cx="-9" cy="-1" r="3.2" fill="#20323a"/><circle cx="9" cy="-1" r="3.2" fill="#20323a"/></svg>`
-};
-const KIND_ICON = { air: "plane", sea: "boat", land: "van" };
+const KIND_ICON = { air: "plane", sea: "ship", land: "bus" };
 
 // бегущие штрихи: последовательность смещений для line-dasharray
 const DASH = [[0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0],
@@ -184,8 +179,8 @@ function prepMovers() {
       d.push(d[i - 1] + Math.hypot((c[i][0] - c[i - 1][0]) * k, c[i][1] - c[i - 1][1]));
     }
     const el = document.createElement("div"); el.className = "mover " + l.kind;
-    el.innerHTML = ICONS[KIND_ICON[l.kind]];
-    const m = new maplibregl.Marker({ element: el, rotationAlignment: "map" }).setLngLat(c[0]).addTo(map);
+    el.innerHTML = `<span class="mv">${ICON(KIND_ICON[l.kind], 17)}</span>`;
+    const m = new maplibregl.Marker({ element: el }).setLngLat(c[0]).addTo(map);
     MOVERS.push({ l, c, d, total: d[d.length - 1], el, m, dur: Math.min(26000, 9000 + (l.km || 100) * 12), off: (l.i * .37) % 1 });
   });
 }
@@ -195,8 +190,9 @@ function placeMover(o, f) {
   const seg = o.d[i] - o.d[i - 1] || 1, u = (target - o.d[i - 1]) / seg, a = o.c[i - 1], b = o.c[i];
   o.m.setLngLat([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
   const bearing = Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI;
-  if (o.l.kind === "air") o.m.setRotation(bearing);
-  else o.el.firstChild.style.transform = bearing < 0 ? "scaleX(-1)" : "";
+  // значок стоит ровно; самолёт внутри смотрит по курсу (у иконки нос вверх-вправо), машина и паром — лицом в сторону движения
+  const g = o.el.querySelector("svg");
+  g.style.transform = o.l.kind === "air" ? `rotate(${bearing - 45}deg)` : bearing < 0 ? "scaleX(-1)" : "";
   o.el.style.opacity = Math.min(1, f / .06, (1 - f) / .06);
 }
 function startMotion() {
