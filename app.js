@@ -1,55 +1,84 @@
 (() => {
-const T = window.TRIP;
+const T = window.TRIP, ROUTES = window.ROUTES || [];
 document.getElementById("ttl").textContent = T.title;
 document.getElementById("rt").textContent = T.route;
 
 const STOPS = T.stops, SIGHT = {}, STOP = {};
-STOPS.forEach(s => { STOP[s.id] = s; s.sights.forEach(t => { t.stop = s; SIGHT[t.id] = t; }); });
+STOPS.forEach((s, i) => { s.i = i; STOP[s.id] = s; s.sights.forEach(t => { t.stop = s; SIGHT[t.id] = t; }); });
+const LEGS = T.legs.map((l, i) => ({ ...l, i, coords: ROUTES[i]?.coords || l.pts, km: ROUTES[i]?.km }));
 const LABEL_SIDE = { manila: "left", angeles: "left", tagaytay: "left", puerto: "top" };
 const MIN_ZOOM = { puerto: 11.5, departure: 9.5 };            // чтобы не наслаивались на соседние точки
-const COLORS = { must: "#e2475c", opt: "#f5b031", transport: "#ffffff", view: "#c9c9c9" };
-const PRI = { must: "★ обязательно", opt: "если будет время", transport: "транспорт", view: "смотреть издалека" };
+const PRI = { must: "★ обязательно", opt: "если будет время", home: "жильё", transport: "транспорт", view: "смотреть издалека" };
+const KIND = { air: "самолёт", sea: "паром", land: "по дороге" };
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const isWide = () => innerWidth >= 820;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// весь маршрут: на широком экране вместе с Нячангом, на телефоне — Филиппины (иначе всё сжимается в точку)
+const box = pts => { const lo = pts.map(p => p[0]), la = pts.map(p => p[1]); return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]]; };
+const ALL_WORLD = box(LEGS.flatMap(l => l.coords).concat(STOPS.map(s => s.ll)));
+const ALL_PH = box(LEGS.filter(l => l.to !== "nhatrang").flatMap(l => l.coords).concat(STOPS.filter(s => s.id !== "nhatrang").map(s => s.ll)));
+const allBounds = () => isWide() ? ALL_WORLD : ALL_PH;
 
 // ---------- карта ----------
 const map = new maplibregl.Map({
   container: "map",
   style: "https://tiles.openfreemap.org/styles/liberty",
-  bounds: [[118.4, 9.4], [121.5, 15.5]],
+  bounds: allBounds(),
   fitBoundsOptions: { padding: pad() },
   attributionControl: { compact: true },
   dragRotate: false, pitchWithRotate: false, maxPitch: 0
 });
 map.touchZoomRotate.disableRotation();
+window.tripMap = map;   // для отладки из консоли
 
 function pad() {
   const open = document.getElementById("sheet")?.classList.contains("open");
   return {
     top: isWide() ? 90 : 150,
-    bottom: open && !isWide() ? Math.round(innerHeight * 0.56) + 20 : 80,
-    left: isWide() ? 160 : 120,
-    right: open && isWide() ? 450 : 40
+    bottom: open && !isWide() ? Math.round(innerHeight * 0.6) + 20 : isWide() ? 90 : 130,
+    left: isWide() ? 60 : 40,
+    right: open && isWide() ? 450 : isWide() ? 40 : 70
   };
 }
 
-// изогнутая линия между точками
-function curve(a, b, bend) {
-  const [x1, y1] = [a[0], -a[1]], [x2, y2] = [b[0], -b[1]];
-  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1;
-  const cx = mx - dy * bend, cy = my + dx * bend, pts = [];
-  for (let i = 0; i <= 64; i++) {
-    const t = i / 64, x = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2, y = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2;
-    pts.push([x, -y]);
-  }
-  return pts;
+// ---------- значки мест (рисуются на canvas) ----------
+function icon(size, draw) {
+  const r = 2, c = document.createElement("canvas"); c.width = c.height = size * r;
+  const g = c.getContext("2d"); g.scale(r, r); g.lineJoin = "round"; draw(g, size);
+  return { width: size * r, height: size * r, data: g.getImageData(0, 0, size * r, size * r).data };
 }
+const INK = "#1d3a2e", PAPER = "#fbf7ec";
+const IMG = {
+  "i-must": icon(30, (g, s) => {
+    g.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 5.6 : 13;
+      g.lineTo(s / 2 + Math.cos(a) * rr, s / 2 + 1 + Math.sin(a) * rr);
+    }
+    g.closePath(); g.fillStyle = "#e2475c"; g.fill(); g.lineWidth = 2.2; g.strokeStyle = INK; g.stroke();
+  }),
+  "i-home": icon(30, (g) => {
+    g.beginPath(); g.arc(15, 15, 13.5, 0, 7); g.fillStyle = INK; g.fill();
+    g.beginPath(); g.moveTo(7, 15); g.lineTo(15, 7.5); g.lineTo(23, 15); g.closePath(); g.fillStyle = "#e2475c"; g.fill();
+    g.fillStyle = PAPER; g.fillRect(9.5, 14.5, 11, 8.5);
+    g.fillStyle = INK; g.fillRect(13.3, 17.5, 3.4, 5.5);
+  }),
+  "i-opt": icon(18, (g) => { g.beginPath(); g.arc(9, 9, 6.6, 0, 7); g.fillStyle = "#f5b031"; g.fill(); g.lineWidth = 2.4; g.strokeStyle = INK; g.stroke(); }),
+  "i-view": icon(18, (g) => { g.beginPath(); g.arc(9, 9, 6.6, 0, 7); g.fillStyle = "#c9c9c9"; g.fill(); g.lineWidth = 2.4; g.strokeStyle = INK; g.stroke(); }),
+  "i-transport": icon(16, (g) => { g.beginPath(); g.arc(8, 8, 5, 0, 7); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 2.2; g.strokeStyle = INK; g.stroke(); })
+};
 
 const ICONS = {
   boat: `<svg width="42" height="27" viewBox="-22 -24 44 28"><path d="M-21 0 Q0 2 20 -1" stroke="#20323a" stroke-width="1.3" fill="none"/><path d="M-18 -5 Q-8 -10 0 -10 Q8 -10 18 -5" stroke="#20323a" stroke-width="1.4" fill="none"/><path d="M-16 -3 Q-5 4 15 -1 L18 -5 Q2 -1 -16 -3Z" fill="#fff"/><path d="M-15 -2 Q-3 3 15 -2" stroke="#2c6fb8" stroke-width="1.6" fill="none"/><rect x="-8" y="-15" width="14" height="2.4" rx="1" fill="#e2475c"/><path d="M-6 -13 V-5 M4 -13 V-4" stroke="#20323a" stroke-width="1"/></svg>`,
   plane: `<svg width="30" height="30" viewBox="-20 -20 40 40"><path d="M0 -18 Q2 -18 2 -12 V-4 L17 4 V8 L2 3 V12 L7 16 V18 L0 16 L-7 18 V16 L-2 12 V3 L-17 8 V4 L-2 -4 V-12 Q-2 -18 0 -18Z" fill="#fff" stroke="#20323a" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
-  van: `<svg width="38" height="18" viewBox="-20 -16 40 18"><path d="M-17 -2 V-12 Q-17 -14 -15 -14 H8 Q11 -14 13 -10 L17 -6 V-2Z" fill="#f5b031" stroke="#20323a" stroke-width="1.2"/><path d="M-13 -11 H-6 V-7 H-13Z M-4 -11 H3 V-7 H-4Z M5 -11 H9 L12 -7 H5Z" fill="#cfe7f0"/><circle cx="-9" cy="-1" r="3.2" fill="#20323a"/><circle cx="9" cy="-1" r="3.2" fill="#20323a"/></svg>`
+  van: `<svg width="34" height="17" viewBox="-20 -16 40 18"><path d="M-17 -2 V-12 Q-17 -14 -15 -14 H8 Q11 -14 13 -10 L17 -6 V-2Z" fill="#f5b031" stroke="#20323a" stroke-width="1.2"/><path d="M-13 -11 H-6 V-7 H-13Z M-4 -11 H3 V-7 H-4Z M5 -11 H9 L12 -7 H5Z" fill="#cfe7f0"/><circle cx="-9" cy="-1" r="3.2" fill="#20323a"/><circle cx="9" cy="-1" r="3.2" fill="#20323a"/></svg>`
 };
+const KIND_ICON = { air: "plane", sea: "boat", land: "van" };
+
+// бегущие штрихи: последовательность смещений для line-dasharray
+const DASH = [[0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0],
+  [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5]];
 
 map.on("load", () => {
   // спутник: слой под подписями, по умолчанию выключен
@@ -58,56 +87,95 @@ map.on("load", () => {
     tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
     attribution: "Снимки © Esri, Maxar, Earthstar Geographics" });
   map.addLayer({ id: "sat", type: "raster", source: "sat", layout: { visibility: "none" } }, firstSymbol);
+  Object.entries(IMG).forEach(([k, v]) => map.addImage(k, v, { pixelRatio: 2 }));
 
-  // маршрут
-  const legs = T.legs.map(([a, b, kind, bend]) => ({ type: "Feature", properties: { kind },
-    geometry: { type: "LineString", coordinates: curve(STOP[a].ll, STOP[b].ll, bend) } }));
-  map.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: legs } });
-  map.addLayer({ id: "route-case", type: "line", source: "route", filter: ["==", "kind", "land"],
-    paint: { "line-color": "#1d3a2e", "line-opacity": .35, "line-width": 7 }, layout: { "line-cap": "round" } });
-  map.addLayer({ id: "route-land", type: "line", source: "route", filter: ["==", "kind", "land"],
-    paint: { "line-color": "#f5b031", "line-width": 3.5 }, layout: { "line-cap": "round" } });
-  map.addLayer({ id: "route-sea", type: "line", source: "route", filter: ["==", "kind", "sea"],
-    paint: { "line-color": "#ffffff", "line-width": 2.8, "line-dasharray": [3, 2.4] } });
-  map.addLayer({ id: "route-sea-case", type: "line", source: "route", filter: ["==", "kind", "sea"],
-    paint: { "line-color": "#1f7f99", "line-width": 6, "line-opacity": .35 } }, "route-sea");
-  map.addLayer({ id: "route-air", type: "line", source: "route", filter: ["==", "kind", "air"],
-    paint: { "line-color": "#ffffff", "line-width": 3.2, "line-dasharray": [.1, 2.4] }, layout: { "line-cap": "round" } });
-  map.addLayer({ id: "route-air-case", type: "line", source: "route", filter: ["==", "kind", "air"],
-    paint: { "line-color": "#20323a", "line-width": 5.5, "line-opacity": .25, "line-dasharray": [.1, 1.6] }, layout: { "line-cap": "round" } }, "route-air");
-
-  // транспорт посередине длинных отрезков
-  legs.forEach(f => {
-    const c = f.geometry.coordinates, kind = f.properties.kind, [a, b] = [c[30], c[34]], m = c[32];
-    const km = Math.hypot((c[0][0] - c[64][0]) * 108, (c[0][1] - c[64][1]) * 111);
-    if (kind === "land") return;
-    const el = document.createElement("div"); el.className = "mover";
-    el.innerHTML = ICONS[kind === "sea" ? "boat" : kind === "air" ? "plane" : "van"];
-    const bearing = Math.atan2((b[0] - a[0]) * Math.cos(m[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI;
-    const opts = { element: el };
-    if (kind === "air") opts.rotation = bearing;
-    else if (bearing < 0) el.firstChild.style.transform = "scaleX(-1)";
-    new maplibregl.Marker(opts).setLngLat(m).addTo(map);
-  });
+  // маршрут: настоящие линии из routes.js
+  map.addSource("route", { type: "geojson", lineMetrics: true, data: { type: "FeatureCollection", features: LEGS.map(l => ({
+    type: "Feature", properties: { kind: l.kind, to: l.to, label: l.time + (l.km ? ` · ${l.km} км` : "") },
+    geometry: { type: "LineString", coordinates: l.coords } })) } });
+  const W = (a, b) => ["interpolate", ["linear"], ["zoom"], 5, a, 12, b];
+  map.addLayer({ id: "route-hl", type: "line", source: "route", filter: ["==", ["get", "to"], ""],
+    paint: { "line-color": "#e2475c", "line-opacity": .35, "line-width": W(10, 16), "line-blur": 2 }, layout: { "line-cap": "round", "line-join": "round" } });
+  map.addLayer({ id: "route-case", type: "line", source: "route",
+    paint: { "line-color": ["match", ["get", "kind"], "sea", "#0e5a6e", "air", "#20323a", INK],
+      "line-opacity": ["match", ["get", "kind"], "air", .25, .45], "line-width": W(5.5, 9) },
+    layout: { "line-cap": "round", "line-join": "round" } });
+  map.addLayer({ id: "route-base", type: "line", source: "route",
+    paint: { "line-color": ["match", ["get", "kind"], "sea", "#2a9cbc", "air", "#ffffff", "#f5b031"],
+      "line-opacity": ["match", ["get", "kind"], "air", .55, 1], "line-width": W(2.6, 5) },
+    layout: { "line-cap": "round", "line-join": "round" } });
+  map.addLayer({ id: "route-flow", type: "line", source: "route",
+    paint: { "line-color": ["match", ["get", "kind"], "land", INK, "#ffffff"],
+      "line-opacity": ["match", ["get", "kind"], "land", .55, .95], "line-width": W(1.6, 2.8), "line-dasharray": DASH[0] },
+    layout: { "line-join": "round" } });
+  map.addLayer({ id: "route-label", type: "symbol", source: "route", minzoom: 6.3,
+    layout: { "symbol-placement": "line-center", "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"],
+      "text-size": 12, "text-offset": [0, -1.1], "text-optional": true },
+    paint: { "text-color": INK, "text-halo-color": PAPER, "text-halo-width": 2 } });
 
   // места
   const feats = [];
   STOPS.forEach(s => s.sights.forEach(t => feats.push({ type: "Feature", id: feats.length,
-    properties: { id: t.id, ru: t.ru, color: COLORS[t.p] || "#f5b031", must: t.p === "must" ? 1 : 0 },
+    properties: { id: t.id, ru: t.ru, p: t.p, rank: { home: 0, must: 1, opt: 2, view: 3, transport: 4 }[t.p] ?? 5 },
     geometry: { type: "Point", coordinates: t.ll } })));
   map.addSource("sights", { type: "geojson", data: { type: "FeatureCollection", features: feats } });
-  map.addLayer({ id: "sights", type: "circle", source: "sights", minzoom: 8.5,
-    paint: { "circle-color": ["get", "color"], "circle-radius": ["case", ["==", ["get", "must"], 1], 7.5, 6.5],
-      "circle-stroke-color": "#1d3a2e", "circle-stroke-width": 2.4 } });
+  map.addLayer({ id: "sights", type: "symbol", source: "sights", minzoom: 8,
+    layout: { "icon-image": ["concat", "i-", ["get", "p"]], "icon-allow-overlap": true, "icon-ignore-placement": true,
+      "symbol-sort-key": ["get", "rank"], "icon-size": ["interpolate", ["linear"], ["zoom"], 8, .75, 13, 1.1] } });
   map.addLayer({ id: "sight-labels", type: "symbol", source: "sights", minzoom: 10,
-    layout: { "text-field": ["get", "ru"], "text-font": ["Noto Sans Bold"], "text-size": 12.5,
-      "text-anchor": "left", "text-offset": [.9, 0], "text-optional": true, "text-max-width": 12 },
-    paint: { "text-color": "#1d3a2e", "text-halo-color": "#fbf7ec", "text-halo-width": 2 } });
+    layout: { "text-field": ["get", "ru"], "text-font": ["Noto Sans Bold"], "text-size": 12.5, "symbol-sort-key": ["get", "rank"],
+      "text-anchor": "left", "text-offset": [1.1, 0], "text-optional": true, "text-max-width": 12 },
+    paint: { "text-color": INK, "text-halo-color": PAPER, "text-halo-width": 2 } });
   map.on("click", "sights", e => { e.preventDefault(); openSight(e.features[0].properties.id, true); });
   map.on("mouseenter", "sights", () => map.getCanvas().style.cursor = "pointer");
   map.on("mouseleave", "sights", () => map.getCanvas().style.cursor = "");
   map.on("click", e => { if (!e.defaultPrevented && sheet.classList.contains("open") && !isWide()) closeSheet(); });
+
+  startMotion();
+  if (ACTIVE_STOP) highlight(ACTIVE_STOP);
+  const far = () => document.body.classList.toggle("far", map.getZoom() < 7);
+  map.on("zoom", far); far();
 });
+
+// ---------- движение: штрихи бегут по ходу поездки, транспорт едет по своей линии ----------
+const MOVERS = [];
+function prepMovers() {
+  LEGS.forEach(l => {
+    if (l.kind === "land" && (l.km || 0) < 60) return;           // короткие подъезды без машинки
+    const c = l.coords, d = [0];
+    for (let i = 1; i < c.length; i++) {
+      const k = Math.cos(c[i][1] * Math.PI / 180);
+      d.push(d[i - 1] + Math.hypot((c[i][0] - c[i - 1][0]) * k, c[i][1] - c[i - 1][1]));
+    }
+    const el = document.createElement("div"); el.className = "mover " + l.kind;
+    el.innerHTML = ICONS[KIND_ICON[l.kind]];
+    const m = new maplibregl.Marker({ element: el, rotationAlignment: "map" }).setLngLat(c[0]).addTo(map);
+    MOVERS.push({ l, c, d, total: d[d.length - 1], el, m, dur: Math.min(26000, 9000 + (l.km || 100) * 12), off: (l.i * .37) % 1 });
+  });
+}
+function placeMover(o, f) {
+  const target = f * o.total; let i = 1;
+  while (i < o.d.length - 1 && o.d[i] < target) i++;
+  const seg = o.d[i] - o.d[i - 1] || 1, u = (target - o.d[i - 1]) / seg, a = o.c[i - 1], b = o.c[i];
+  o.m.setLngLat([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
+  const bearing = Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI;
+  if (o.l.kind === "air") o.m.setRotation(bearing);
+  else o.el.firstChild.style.transform = bearing < 0 ? "scaleX(-1)" : "";
+  o.el.style.opacity = Math.min(1, f / .06, (1 - f) / .06);
+}
+function startMotion() {
+  prepMovers();
+  if (calm) { MOVERS.forEach(o => placeMover(o, .5)); return; }
+  let step = 0, lastDash = 0;
+  const tick = now => {
+    requestAnimationFrame(tick);
+    if (document.hidden) return;
+    if (now - lastDash > 70) { lastDash = now; step = (step + 1) % DASH.length; map.setPaintProperty("route-flow", "line-dasharray", DASH[step]); }
+    MOVERS.forEach(o => placeMover(o, (now / o.dur + o.off) % 1));
+  };
+  requestAnimationFrame(tick);
+}
+function highlight(id) { if (map.getLayer("route-hl")) map.setFilter("route-hl", ["==", ["get", "to"], id || ""]); }
 
 // остановки — HTML-метки с номером и подписью
 const PIN = {};
@@ -136,7 +204,7 @@ satBtn.onclick = () => {
   satBtn.setAttribute("aria-pressed", on); satBtn.textContent = on ? "Карта" : "Спутник";
   if (map.getLayer("sat")) map.setLayoutProperty("sat", "visibility", on ? "visible" : "none");
 };
-function showRoute() { map.fitBounds([[118.4, 9.4], [121.5, 15.5]], { padding: pad(), duration: 900 }); }
+function showRoute() { map.fitBounds(allBounds(), { padding: pad(), duration: calm ? 0 : 900 }); }
 
 const chips = document.getElementById("chips");
 STOPS.forEach(s => {
@@ -144,31 +212,36 @@ STOPS.forEach(s => {
   b.innerHTML = `<i>${s.n}</i>${esc(s.ru)}<small>${esc(s.dates)}</small>`;
   b.onclick = () => openStop(s.id, true); chips.appendChild(b);
 });
-setTimeout(() => document.getElementById("hint").style.opacity = 0, 4500);
+setTimeout(() => document.getElementById("hint").style.opacity = 0, 5000);
 
-// ---------- фото из Википедии (если нет — рисунок) ----------
+// ---------- фото: своё (img/) → Википедия → рисунок ----------
 const WIKI = {};
 function wikiPhoto(title) {
   if (!title) return Promise.resolve(null);
   if (WIKI[title]) return WIKI[title];
   return WIKI[title] = fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title))
     .then(r => r.ok ? r.json() : null)
-    .then(j => j && j.thumbnail ? { src: j.thumbnail.source.replace(/\/\d+px-/, "/960px-"), small: j.thumbnail.source, page: j.content_urls?.desktop?.page } : null)
+    .then(j => j && j.thumbnail ? { src: j.thumbnail.source.replace(/\/\d+px-/, "/960px-"), small: j.thumbnail.source, page: j.content_urls?.desktop?.page, credit: "Фото: Википедия" } : null)
     .catch(() => null);
 }
+function photoOf(item) {
+  if (item.photo) return Promise.resolve({ src: item.photo, small: item.photo, page: item.creditUrl, credit: "Фото: " + (item.credit || "Wikimedia Commons") });
+  return wikiPhoto(item.wiki);
+}
 function fillPhoto(box, item) {
-  wikiPhoto(item.wiki).then(ph => {
+  photoOf(item).then(ph => {
     if (!ph || !box.isConnected) return;
     const img = new Image(); img.alt = item.ru; img.referrerPolicy = "no-referrer";
     img.onload = () => { img.classList.add("ok"); box.querySelector("svg")?.remove(); };
     img.onerror = () => img.remove();
     img.src = ph.src; box.appendChild(img);
-    const a = document.createElement("a"); a.className = "credit"; a.href = ph.page; a.target = "_blank"; a.rel = "noopener";
-    a.textContent = "Фото: Википедия"; box.appendChild(a);
+    const a = document.createElement(ph.page ? "a" : "span"); a.className = "credit";
+    if (ph.page) { a.href = ph.page; a.target = "_blank"; a.rel = "noopener"; }
+    a.textContent = ph.credit; box.appendChild(a);
   });
 }
 function fillThumb(box, item) {
-  wikiPhoto(item.wiki).then(ph => {
+  photoOf(item).then(ph => {
     if (!ph || !box.isConnected) return;
     const img = new Image(); img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
     img.onload = () => box.querySelector("svg")?.remove(); img.onerror = () => img.remove();
@@ -177,19 +250,20 @@ function fillThumb(box, item) {
 }
 
 // ---------- шторка ----------
-const sheet = document.getElementById("sheet"), body = document.getElementById("sheetBody");
-let ACTIVE_STOP = null;
+const sheet = document.getElementById("sheet"), body = document.getElementById("sheetBody"), nav = document.getElementById("sheetNav");
+let ACTIVE_STOP = null, VIEW = null;   // VIEW: {type:"stop"|"sight", id}
 function setActive(id) {
   STOPS.forEach(s => PIN[s.id].classList.toggle("on", s.id === id));
   document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.id === id));
-  const chip = document.querySelector(`.chip[data-id="${id}"]`); chip?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  const chip = document.querySelector(`.chip[data-id="${id}"]`); chip?.scrollIntoView({ inline: "center", block: "nearest", behavior: calm ? "auto" : "smooth" });
+  highlight(id);
 }
 function todoHTML(s) {
   let st = {}; try { st = JSON.parse(localStorage.getItem("todo") || "{}"); } catch (e) {}
-  return `<div class="todo"><h3>План дел</h3>${s.todo.map((d, i) => `<div class="d">${esc(d.day)}</div>${d.items.map((it, j) => {
+  return `${s.todo.map((d, i) => `<div class="d">${esc(d.day)}</div>${d.items.map((it, j) => {
     const k = s.id + "_" + i + "_" + j;
     return `<label class="${st[k] ? "done" : ""}"><input type="checkbox" data-k="${k}" ${st[k] ? "checked" : ""}><span>${esc(it)}</span></label>`;
-  }).join("")}`).join("")}</div>`;
+  }).join("")}`).join("")}`;
 }
 function wireTodo() {
   body.querySelectorAll(".todo input").forEach(cb => cb.onchange = () => {
@@ -198,14 +272,45 @@ function wireTodo() {
     try { localStorage.setItem("todo", JSON.stringify(st)); } catch (e) {}
   });
 }
+const GLYPH = { air: "✈", sea: "⛴", land: "🚐" };
+function legsHTML(s) {
+  const ls = LEGS.filter(l => l.to === s.id);
+  if (!ls.length) return "";
+  return `<ol class="legs">${ls.map(l => `<li class="${l.kind}"><span class="g" aria-hidden="true">${GLYPH[l.kind]}</span>
+    <span><b>${esc(l.what)}</b><small>${esc(l.from)} → ${esc(l.at)}</small></span>
+    <span class="t">${esc(l.time)}${l.km ? `<small>${l.km} км</small>` : ""}</span></li>`).join("")}</ol>`;
+}
+function sightItem(t) {
+  return `<li data-id="${t.id}" tabindex="0"><span class="th">${ART.draw(t.id, false)}</span>
+    <span><b>${esc(t.ru)}</b><small>${esc(t.go || t.en)}</small></span><span class="go">›</span></li>`;
+}
+const GROUPS = [["must", "★ Обязательно"], ["opt", "Если будет время"], ["view", "Смотреть издалека"], ["home", "Жильё"], ["transport", "Транспорт"]];
+function navHTML(prev, next, mid) {
+  const b = (o, dir) => o ? `<button class="nv ${dir}" data-go="${o.type}:${o.id}" aria-label="${dir === "prev" ? "Назад" : "Дальше"}: ${esc(o.label)}">
+    ${dir === "prev" ? "‹ " : ""}<span>${esc(o.label)}</span>${dir === "next" ? " ›" : ""}</button>` : `<span class="nv ${dir} off"></span>`;
+  return `${b(prev, "prev")}<span class="mid">${mid}</span>${b(next, "next")}`;
+}
+function wireNav() {
+  nav.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+}
+function go(ref) { const [type, id] = ref.split(":"); type === "stop" ? openStop(id, true) : openSight(id, true); }
+function stopRef(s) { return s && { type: "stop", id: s.id, label: s.n + ". " + s.ru }; }
+// порядок мест внутри остановки: как в списке шторки
+function ordered(s) { return GROUPS.flatMap(([p]) => s.sights.filter(t => t.p === p)); }
+
 function openStop(id, fly) {
-  const s = STOP[id]; ACTIVE_STOP = id; setActive(id); updatePins();
+  const s = STOP[id]; ACTIVE_STOP = id; VIEW = { type: "stop", id }; setActive(id); updatePins();
+  nav.innerHTML = navHTML(stopRef(STOPS[s.i - 1]), stopRef(STOPS[s.i + 1]), `${s.n} из ${STOPS.length}`); wireNav();
   body.innerHTML = `<div class="photo" id="ph">${ART.draw(id)}</div>
   <div class="sb"><span class="num">${s.n}</span><h2>${esc(s.ru)}</h2><div class="en">${esc(s.en)}</div>
   <div class="tags"><span class="tag">${esc(s.dates)}</span><span class="tag">${esc(s.dur)}</span>${s.flag ? `<span class="tag warn">${esc(s.flag)}</span>` : ""}</div>
-  <div class="how">${esc(s.how)}</div><p class="lead">${esc(s.lead)}</p>
-  ${s.todo ? todoHTML(s) : ""}
-  <ul class="list">${s.sights.map(t => `<li data-id="${t.id}" tabindex="0"><span class="th">${ART.draw(t.id, false)}</span><span><b>${esc(t.ru)}</b><small>${esc(t.en)}</small><span class="pri ${t.p}">${PRI[t.p]}</span></span><span class="go">›</span></li>`).join("")}</ul>
+  <p class="lead">${esc(s.lead)}</p>
+  <section><h3>Как сюда добраться</h3>${legsHTML(s)}<div class="how">${esc(s.how)}</div></section>
+  ${s.todo ? `<section class="todo"><h3>Что делаем</h3>${todoHTML(s)}</section>` : ""}
+  <section><h3>Что смотрим</h3>${GROUPS.map(([p, name]) => {
+    const list = s.sights.filter(t => t.p === p);
+    return list.length ? `<div class="grp ${p}">${name}</div><ul class="list">${list.map(sightItem).join("")}</ul>` : "";
+  }).join("")}</section>
   <div class="tip">${esc(s.tip)}</div></div>`;
   fillPhoto(body.querySelector("#ph"), s);
   body.querySelectorAll(".list li").forEach(li => {
@@ -213,28 +318,58 @@ function openStop(id, fly) {
     li.onkeydown = e => { if (e.key === "Enter") openSight(li.dataset.id, true); };
     fillThumb(li.querySelector(".th"), SIGHT[li.dataset.id]);
   });
-  wireTodo(); sheet.classList.add("open"); document.body.classList.add("sheet-open"); body.scrollTop = 0;
+  wireTodo(); show();
   if (fly) {
     const pts = [s.ll].concat(s.sights.filter(t => t.p !== "transport" && !t.far).map(t => t.ll));
     const lo = pts.map(p => p[0]), la = pts.map(p => p[1]);
     map.fitBounds([[Math.min(...lo) - .02, Math.min(...la) - .02], [Math.max(...lo) + .02, Math.max(...la) + .02]],
-      { padding: pad(), maxZoom: s.zoom, duration: 1100 });
+      { padding: pad(), maxZoom: s.zoom, duration: calm ? 0 : 1100 });
   }
 }
 function openSight(id, fly) {
-  const t = SIGHT[id], s = t.stop; ACTIVE_STOP = s.id; setActive(s.id); updatePins();
+  const t = SIGHT[id], s = t.stop, list = ordered(s), k = list.indexOf(t);
+  ACTIVE_STOP = s.id; VIEW = { type: "sight", id }; setActive(s.id); updatePins();
+  const ref = o => o && { type: "sight", id: o.id, label: o.ru };
+  nav.innerHTML = navHTML(ref(list[k - 1]), ref(list[k + 1]), `<button class="up" data-go="stop:${s.id}">${s.n}. ${esc(s.ru)} · ${k + 1}/${list.length}</button>`); wireNav();
+  const dest = `${t.ll[1]},${t.ll[0]}`;
   body.innerHTML = `<div class="photo" id="ph">${ART.draw(id)}</div>
-  <div class="sb"><h2>${esc(t.ru)}</h2><div class="en">${esc(t.en)} · ${esc(s.ru)}</div><span class="pri ${t.p}">${PRI[t.p]}</span>
+  <div class="sb"><h2>${esc(t.ru)}</h2><div class="en">${esc(t.en)}</div><span class="pri ${t.p}">${PRI[t.p]}</span>
   <p class="lead">${esc(t.d)}</p>
-  <a class="ext" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(t.en + " " + (s.id === "nhatrang" ? "Vietnam" : "Philippines"))}" target="_blank" rel="noopener">Ещё фото ↗</a>
-  <a class="ext" href="https://www.google.com/maps/search/?api=1&query=${t.ll[1]},${t.ll[0]}" target="_blank" rel="noopener">Открыть в Google Maps ↗</a><br>
-  <button class="back">← ${esc(s.ru)}</button></div>`;
+  ${t.go ? `<section><h3>Как добраться</h3><div class="how">${esc(t.go)}</div></section>` : ""}
+  <div class="acts">
+    <a class="btn main" href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Проложить маршрут ↗</a>
+    <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${dest}" target="_blank" rel="noopener">Место в Google Maps ↗</a>
+    <a class="btn" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(t.en + " " + (s.id === "nhatrang" ? "Vietnam" : "Philippines"))}" target="_blank" rel="noopener">Ещё фото ↗</a>
+  </div></div>`;
   fillPhoto(body.querySelector("#ph"), t);
-  body.querySelector(".back").onclick = () => openStop(s.id, true);
-  sheet.classList.add("open"); document.body.classList.add("sheet-open"); body.scrollTop = 0;
-  if (fly) map.flyTo({ center: t.ll, zoom: Math.max(map.getZoom(), (s.zoom || 11) + 1.5), padding: pad(), duration: 1100 });
+  show();
+  if (fly) map.flyTo({ center: t.ll, zoom: Math.max(map.getZoom(), (s.zoom || 11) + 1.5), padding: pad(), duration: calm ? 0 : 1100 });
 }
-function closeSheet() { sheet.classList.remove("open"); document.body.classList.remove("sheet-open"); ACTIVE_STOP = null; setActive(null); updatePins(); }
+function show() { sheet.classList.add("open"); document.body.classList.add("sheet-open"); body.scrollTop = 0; }
+function closeSheet() { sheet.classList.remove("open"); document.body.classList.remove("sheet-open"); ACTIVE_STOP = null; VIEW = null; setActive(null); updatePins(); }
 document.getElementById("close").onclick = closeSheet;
-addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+// листание: стрелки клавиатуры и свайп по шторке
+function step(dir) {
+  const b = nav.querySelector(dir > 0 ? ".nv.next[data-go]" : ".nv.prev[data-go]");
+  if (b) go(b.dataset.go);
+}
+addEventListener("keydown", e => {
+  if (e.key === "Escape") closeSheet();
+  if (!VIEW || e.target.closest?.("input")) return;
+  if (e.key === "ArrowRight") step(1);
+  if (e.key === "ArrowLeft") step(-1);
+});
+let sx = null, sy = 0;
+sheet.addEventListener("touchstart", e => { const p = e.touches[0]; sx = p.clientX; sy = p.clientY; }, { passive: true });
+sheet.addEventListener("touchend", e => {
+  if (sx === null) return;
+  const p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy; sx = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+// во время поездки сразу открыть сегодняшнюю остановку
+const today = new Date().toISOString().slice(0, 10);
+const cur = [...STOPS].reverse().find(s => s.start && s.start <= today);
+if (cur && today <= "2027-02-08") map.once("load", () => openStop(cur.id, true));
 })();

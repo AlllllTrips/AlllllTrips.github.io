@@ -22,21 +22,23 @@
   <button id="zall" aria-label="Весь маршрут" title="Весь маршрут">⤢</button>
   <button id="sat" class="txt" aria-pressed="false" title="Спутниковые снимки">Спутник</button>
 </div>
-<div class="hint" id="hint">Двигай карту, нажимай на точки</div>
+<div class="hint" id="hint">Нажми на город, дальше листай стрелками</div>
 <div class="legend" id="legend">
-  <span><i></i>паром</span><span><i class="l"></i>по суше</span><span><i class="a"></i>самолёт</span>
-  <span><b class="dot" style="background:#e2475c"></b>обязательно</span><span><b class="dot" style="background:#f5b031"></b>если будет время</span><span><b class="dot" style="background:#fff"></b>транспорт</span>
+  <span><i class="s"></i>паром</span><span><i class="l"></i>по дороге</span><span><i class="a"></i>самолёт</span>
+  <span><b class="star">★</b>обязательно</span><span><b class="dot" style="background:#f5b031"></b>если будет время</span><span><b class="house"></b>жильё</span><span><b class="dot sm" style="background:#fff"></b>транспорт</span>
 </div>
 <nav class="chips" id="chips" aria-label="Остановки"></nav>
 
 <aside class="sheet" id="sheet" aria-live="polite">
   <div class="grab"></div>
+  <nav class="sheet-nav" id="sheetNav" aria-label="Листать"></nav>
   <button class="close" id="close" aria-label="Закрыть">×</button>
   <div class="sheet-scroll" id="sheetBody"></div>
 </aside>
 
 <script src="vendor/maplibre-gl.js"></script>
 <script src="data.js"></script>
+<script src="routes.js"></script>
 <script src="art.js"></script>
 <script src="app.js"></script>
 </body>
