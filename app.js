@@ -115,19 +115,20 @@ map.on("load", () => {
 
   // путь от жилья до выбранного места: дорога + лодка/пешком
   map.addSource("sroute", { type: "geojson", data: EMPTY });
-  map.addLayer({ id: "sroute-case", type: "line", source: "sroute", paint: { "line-color": "#ffffff", "line-width": 9, "line-opacity": .9 },
+  const SEL = (a, b) => ["case", ["==", ["get", "sel"], 1], a, b];
+  map.addLayer({ id: "sroute-case", type: "line", source: "sroute", filter: ["==", ["get", "sel"], 1], paint: { "line-color": "#ffffff", "line-width": 9, "line-opacity": .9 },
     layout: { "line-cap": "round", "line-join": "round" } });
   map.addLayer({ id: "sroute", type: "line", source: "sroute", filter: ["==", ["get", "mode"], "road"],
-    paint: { "line-color": "#e2475c", "line-width": 5 }, layout: { "line-cap": "round", "line-join": "round" } });
+    paint: { "line-color": "#e2475c", "line-width": SEL(5, 2.5), "line-opacity": SEL(1, .55) }, layout: { "line-cap": "round", "line-join": "round" } });
   map.addLayer({ id: "sroute-other", type: "line", source: "sroute", filter: ["!=", ["get", "mode"], "road"],
-    paint: { "line-color": ["match", ["get", "mode"], "boat", "#1f7f99", "#5b3fa0"], "line-width": 5, "line-dasharray": [1.4, 1.1] },
+    paint: { "line-color": ["match", ["get", "mode"], "boat", "#1f7f99", "view", "#6d6d6d", "#5b3fa0"], "line-width": SEL(5, 2.5), "line-opacity": SEL(1, .6), "line-dasharray": [1.4, 1.1] },
     layout: { "line-join": "round" } });
   map.addLayer({ id: "sroute-start", type: "circle", source: "sroute", filter: ["==", ["get", "mode"], "start"],
     paint: { "circle-radius": 7, "circle-color": "#fff", "circle-stroke-color": "#e2475c", "circle-stroke-width": 3 } });
   map.addLayer({ id: "sroute-label", type: "symbol", source: "sroute", filter: ["has", "label"],
     layout: { "symbol-placement": "line-center", "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-offset": [0, -1.2] },
     paint: { "text-color": INK, "text-halo-color": "#fff", "text-halo-width": 2.5 } });
-  if (PENDING_ROUTE) showSightRoute(PENDING_ROUTE);
+  if (PENDING_ROUTE) showSightRoute(...PENDING_ROUTE);
 
   // места
   const feats = [];
@@ -300,29 +301,34 @@ function legsHTML(s) {
 }
 // ---------- путь до места: дорога от жилья + лодка / пешком ----------
 const SR = window.SIGHT_ROUTES || {}, EMPTY = { type: "FeatureCollection", features: [] };
-const MODE = { road: ["🛵", "Дорога"], boat: ["🚤", "Лодка"], walk: ["🚶", "Пешком"], trek: ["🚙", "Джип 4×4 и пешком"] };
+const MODE = { road: ["🛵", "Дорога"], boat: ["🚤", "Лодка"], walk: ["🚶", "Пешком"], trek: ["🚙", "Джип 4×4 и пешком"], view: ["👀", "Смотреть с берега"] };
 let PENDING_ROUTE = null;
 const dur = m => m == null ? "" : m < 60 ? `≈ ${Math.max(5, Math.round(m / 5) * 5)} мин` : `≈ ${Math.floor(m / 60)} ч ${Math.round(m % 60 / 10) * 10 || ""}`.replace(/ $/, "").replace(/ч (\d+)$/, "ч $1 мин");
 function routeParts(t) {
   const r = SR[t.id]; if (!r) return [];
   const parts = [];
   if (r.road) parts.push({ mode: "road", ...r.road });
-  if (r.last) parts.push({ ...r.last, min: r.last.mode === "trek" ? null : r.last.min });
+  if (r.last) parts.push({ ...r.last, min: ["trek", "view"].includes(r.last.mode) ? null : r.last.min });
   return parts;
 }
 function routeShort(t) {
   const ps = routeParts(t); if (!ps.length) return "";
   return ps.map(p => `${MODE[p.mode][0]} ${p.km} км${p.min != null ? " · " + dur(p.min) : ""}`).join(" + ");
 }
-function showSightRoute(t) {
+// пути от жилья ко всем местам остановки; выбранное место — ярко и с подписью
+function showSightRoute(sel, stop) {
   const src = map.getSource && map.getSource("sroute");
-  if (!src) { PENDING_ROUTE = t; return; }
+  if (!src) { PENDING_ROUTE = [sel, stop]; return; }
   PENDING_ROUTE = null;
-  if (!t) { src.setData(EMPTY); return; }
-  const ps = routeParts(t), base = t.stop.base;
-  const feats = ps.map(p => ({ type: "Feature", properties: { mode: p.mode, label: `${MODE[p.mode][0]} ${p.km} км${p.min != null ? " · " + dur(p.min) : ""}` },
-    geometry: { type: "LineString", coordinates: p.coords } }));
-  if (ps.length && base) feats.push({ type: "Feature", properties: { mode: "start" }, geometry: { type: "Point", coordinates: base } });
+  const s = stop || sel?.stop;
+  if (!s) { src.setData(EMPTY); return; }
+  const feats = [];
+  s.sights.forEach(t => routeParts(t).forEach(p => feats.push({ type: "Feature",
+    properties: { mode: p.mode, sel: t === sel ? 1 : 0, ...(t === sel ? { label: `${MODE[p.mode][0]} ${p.km} км${p.min != null ? " · " + dur(p.min) : ""}` } : {}) },
+    geometry: { type: "LineString", coordinates: p.coords } })));
+  if (feats.length && s.base) feats.push({ type: "Feature", properties: { mode: "start" }, geometry: { type: "Point", coordinates: s.base } });
+  // выбранный путь рисуется поверх остальных
+  feats.sort((a, b) => (a.properties.sel || 0) - (b.properties.sel || 0));
   src.setData({ type: "FeatureCollection", features: feats });
 }
 
@@ -350,7 +356,7 @@ function go(ref) { const [type, id] = ref.split(":"); type === "stop" ? openStop
 function ordered(s) { return GROUPS.flatMap(([p]) => s.sights.filter(t => t.p === p)); }
 
 function openStop(id, fly) {
-  const s = STOP[id]; ACTIVE_STOP = id; VIEW = { type: "stop", id }; setActive(id); updatePins(); showSightRoute(null);
+  const s = STOP[id]; ACTIVE_STOP = id; VIEW = { type: "stop", id }; setActive(id); updatePins(); showSightRoute(null, s);
   nav.innerHTML = stepsHTML(id) + `<div class="sub stop"><button class="nv prev" ${s.i ? `data-go="stop:${STOPS[s.i - 1].id}"` : "disabled"}>‹</button>
     <span class="cur"><b>${s.n}. ${esc(s.ru)}</b><small>${esc(s.dates)} · ${esc(s.dur)}</small></span>
     <button class="nv next" ${STOPS[s.i + 1] ? `data-go="stop:${STOPS[s.i + 1].id}"` : "disabled"}>›</button></div>`; wireNav();
@@ -391,7 +397,7 @@ function openSight(id, fly) {
   <p class="lead">${esc(t.d)}</p>
   <section><h3>Как добраться</h3>
   ${ps.length ? `<ol class="legs route">${ps.map((p, i) => `<li class="${p.mode}"><span class="g" aria-hidden="true">${MODE[p.mode][0]}</span>
-    <span><b>${MODE[p.mode][1]}</b><small>${i === 0 && p.mode === "road" ? startName + (t.via ? " до пристани / старта" : "") : p.mode === "boat" ? "от пристани, на туре или лодке" : p.mode === "trek" ? "по пеплу к кратеру, только с туром" : "по тропе"}</small></span>
+    <span><b>${MODE[p.mode][1]}</b><small>${i === 0 && p.mode === "road" ? startName + (t.via ? { boat: " до пристани", walk: " до начала тропы", trek: " до старта похода", view: " до берега озера" }[t.via.mode] : "") : p.mode === "boat" ? "от пристани, на туре или лодке" : p.mode === "trek" ? "по пеплу к кратеру, только с туром" : p.mode === "view" ? "на остров не пускают — вид с берега и со смотровых" : "по тропе"}</small></span>
     <span class="t">${p.min != null ? dur(p.min) : ""}<small>${p.km} км</small></span></li>`).join("")}</ol>
     <p class="note">На карте путь нарисован: красный — по дороге, синий пунктир — на лодке, фиолетовый — пешком.</p>` : ""}
   ${t.go ? `<div class="how">${esc(t.go)}</div>` : ""}</section>
@@ -402,7 +408,7 @@ function openSight(id, fly) {
     <a class="btn" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(t.en + " " + (s.id === "nhatrang" ? "Vietnam" : "Philippines"))}" target="_blank" rel="noopener">Ещё фото ↗</a>
   </div></div>`;
   fillPhoto(body.querySelector("#ph"), t);
-  show(); showSightRoute(t);
+  show(); showSightRoute(t, s);
   if (fly) {
     // показываем весь путь от жилья до места, а если пути нет — само место
     const pts = ps.flatMap(p => p.coords).concat([t.ll]);

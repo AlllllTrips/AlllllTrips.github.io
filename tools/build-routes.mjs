@@ -94,10 +94,10 @@ for (const s of ctx.window.TRIP.stops) {
       else r.road = { coords: [s.base, dest], km: +km(s.base, dest).toFixed(1), min: null };
     }
     if (t.via) {
-      let c = [t.via.pier, t.ll];
+      let c = t.via.path ? [t.via.pier, ...t.via.path, t.ll] : [t.via.pier, t.ll];
       if (t.via.mode === "walk") { const w = await osrm("foot", t.via.pier, t.ll); if (w) c = thin([t.via.pier, ...w.geometry.coordinates, t.ll]); }
       const k = lineKm(c);
-      const speed = { boat: 18, walk: 4, trek: 3 }[t.via.mode];
+      const speed = { boat: 18, walk: 4, trek: 3, view: 1 }[t.via.mode];
       r.last = { mode: t.via.mode, coords: round(c), km: +k.toFixed(1), min: Math.round(k / speed * 60) };
     }
     if (r.road || r.last) SR[t.id] = r;
