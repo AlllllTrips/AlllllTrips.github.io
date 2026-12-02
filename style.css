@@ -90,7 +90,7 @@ button:focus-visible,.chip:focus-visible,.list li:focus-visible{outline:3px soli
 @media(max-width:600px){.hint{top:150px}}
 
 /* листание в шторке */
-.sheet-nav{flex:none;display:flex;align-items:center;gap:6px;padding:8px 56px 8px 10px;border-bottom:1px solid var(--line)}
+.sheet-nav{flex:none;display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px;border-bottom:1px solid var(--line)}
 @media(min-width:820px){.sheet-nav{padding-top:12px}}
 .sheet-nav:empty{display:none}
 .nv{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:2px;border:0;background:#efe6d0;color:var(--ink);border-radius:12px;padding:9px 10px;font:800 13px Manrope;cursor:pointer;white-space:nowrap}
@@ -115,8 +115,36 @@ button:focus-visible,.chip:focus-visible,.list li:focus-visible{outline:3px soli
 .grp{font-weight:800;font-size:13px;margin:14px 0 6px;color:var(--muted)}
 .grp.must{color:#a8233a}
 .grp + .list{margin-top:0}
-.list li small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
 .pri.home{background:#e2efe3;color:var(--ink)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .btn{display:inline-flex;align-items:center;border-radius:12px;padding:10px 14px;font:800 13.5px Manrope;text-decoration:none;color:var(--ink);background:#efe6d0}
 .btn.main{background:var(--ink);color:#fff;flex-basis:100%;justify-content:center;font-size:15px;padding:13px}.far .mover.land{display:none}
+
+/* все остановки номерами в шапке шторки */
+.steps{display:flex;gap:5px;padding:2px 48px 2px 2px}
+.steps::-webkit-scrollbar{display:none}
+.st{flex:1 1 0;min-width:0;max-width:38px;aspect-ratio:1;border-radius:50%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:800 14px Manrope;cursor:pointer;display:grid;place-items:center}
+.st.on{background:var(--hibiscus);border-color:var(--hibiscus);color:#fff;box-shadow:0 0 0 4px rgba(226,71,92,.25)}
+.sub{display:flex;align-items:stretch;gap:6px}
+.sub .nv{flex:1 1 0;white-space:normal;line-height:1.2;text-align:left;padding:8px 10px}
+.sub .nv.next{text-align:right}
+.sub .nv span{overflow:visible}
+.sub .nv[disabled]{opacity:.35;cursor:default}
+.sub.stop .nv{flex:0 0 46px;justify-content:center;font-size:22px;padding:4px}
+.sub .cur{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;line-height:1.2}
+.sub .cur b{font:700 24px/1.05 Caveat}
+.sub .cur small{font-size:12px;font-weight:800;color:var(--muted)}
+.sub .up{flex:0 1 auto;border:0;background:none;font:800 12.5px/1.25 Manrope;color:var(--sea);cursor:pointer;text-align:center;padding:2px 4px;max-width:34%}
+.sub .up small{display:block;color:var(--muted);font-size:11px}
+.close{top:10px;right:10px}
+
+/* список мест: полный текст + путь от жилья */
+.list li{align-items:flex-start}
+.list li .tx{flex:1;min-width:0}
+.list li .rt{display:block;font-style:normal;font-weight:800;font-size:12.5px;color:#a8233a;margin:2px 0}
+.list li .go{align-self:center}
+.legs.route li.road .g{background:#fde0e4}.legs.route li.boat .g{background:#d7eef4}.legs.route li.walk .g,.legs.route li.trek .g{background:#ebe4f6}
+.note{font-size:12.5px;color:var(--muted);margin:2px 0 10px}
+.btn.main.alt{background:#efe6d0;color:var(--ink)}
+.legs b,.legs small{white-space:normal}@media(max-width:819px){body.sheet-open .title,body.sheet-open .hint{display:none}}

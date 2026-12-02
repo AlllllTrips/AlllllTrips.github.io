@@ -65,6 +65,46 @@ for (const [i, leg] of legs.entries()) {
   out.push({ km: k, coords });
   console.log(`${i + 1}. ${leg.kind.padEnd(4)} ${leg.from} → ${leg.at}: ${k} км, ${coords.length} точек`);
 }
+// ---------- дорога от жилья (base остановки) до каждого места ----------
+async function osrm(profile, a, b) {
+  const host = profile === "foot" ? "https://routing.openstreetmap.de/routed-foot/route/v1/foot" : "https://router.project-osrm.org/route/v1/driving";
+  for (let k = 0; k < 4; k++) {
+    try {
+      const r = await fetch(`${host}/${a.join(",")};${b.join(",")}?overview=full&geometries=geojson`).then(r => r.json());
+      await new Promise(r => setTimeout(r, 1100));
+      if (r.code === "Ok") return r.routes[0];
+      return null;
+    } catch (e) { await new Promise(r => setTimeout(r, 3000 * (k + 1))); }
+  }
+  return null;
+}
+function thin(coords) {
+  let last = coords[0];
+  return coords.filter((p, j) => { if (j === 0 || j === coords.length - 1 || km(p, last) > 0.05) { last = p; return true; } return false; });
+}
+const SR = {};
+for (const s of ctx.window.TRIP.stops) {
+  if (!s.base) continue;
+  for (const t of s.sights) {
+    if (t.noroute) continue;
+    const dest = t.via ? t.via.pier : t.ll, r = {};
+    if (km(s.base, dest) > 0.3) {
+      const road = await osrm("car", s.base, dest);
+      if (road) r.road = { coords: round(thin([s.base, ...road.geometry.coordinates, dest])), km: +(road.distance / 1000).toFixed(1), min: Math.round(road.duration / 60) };
+      else r.road = { coords: [s.base, dest], km: +km(s.base, dest).toFixed(1), min: null };
+    }
+    if (t.via) {
+      let c = [t.via.pier, t.ll];
+      if (t.via.mode === "walk") { const w = await osrm("foot", t.via.pier, t.ll); if (w) c = thin([t.via.pier, ...w.geometry.coordinates, t.ll]); }
+      const k = lineKm(c);
+      const speed = { boat: 18, walk: 4, trek: 3 }[t.via.mode];
+      r.last = { mode: t.via.mode, coords: round(c), km: +k.toFixed(1), min: Math.round(k / speed * 60) };
+    }
+    if (r.road || r.last) SR[t.id] = r;
+    console.log(`  ${s.id}/${t.id}: ${r.road ? r.road.km + " км по дороге" : "рядом"}${r.last ? ` + ${r.last.mode} ${r.last.km} км` : ""}`);
+  }
+}
+
 writeFileSync(new URL("routes.js", root),
-  "// Сгенерировано tools/build-routes.mjs — не править руками.\nwindow.ROUTES = " + JSON.stringify(out) + ";\n");
+  "// Сгенерировано tools/build-routes.mjs — не править руками.\nwindow.ROUTES = " + JSON.stringify(out) + ";\nwindow.SIGHT_ROUTES = " + JSON.stringify(SR) + ";\n");
 console.log("routes.js записан");

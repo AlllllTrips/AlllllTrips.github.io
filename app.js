@@ -113,6 +113,22 @@ map.on("load", () => {
       "text-size": 12, "text-offset": [0, -1.1], "text-optional": true },
     paint: { "text-color": INK, "text-halo-color": PAPER, "text-halo-width": 2 } });
 
+  // путь от жилья до выбранного места: дорога + лодка/пешком
+  map.addSource("sroute", { type: "geojson", data: EMPTY });
+  map.addLayer({ id: "sroute-case", type: "line", source: "sroute", paint: { "line-color": "#ffffff", "line-width": 9, "line-opacity": .9 },
+    layout: { "line-cap": "round", "line-join": "round" } });
+  map.addLayer({ id: "sroute", type: "line", source: "sroute", filter: ["==", ["get", "mode"], "road"],
+    paint: { "line-color": "#e2475c", "line-width": 5 }, layout: { "line-cap": "round", "line-join": "round" } });
+  map.addLayer({ id: "sroute-other", type: "line", source: "sroute", filter: ["!=", ["get", "mode"], "road"],
+    paint: { "line-color": ["match", ["get", "mode"], "boat", "#1f7f99", "#5b3fa0"], "line-width": 5, "line-dasharray": [1.4, 1.1] },
+    layout: { "line-join": "round" } });
+  map.addLayer({ id: "sroute-start", type: "circle", source: "sroute", filter: ["==", ["get", "mode"], "start"],
+    paint: { "circle-radius": 7, "circle-color": "#fff", "circle-stroke-color": "#e2475c", "circle-stroke-width": 3 } });
+  map.addLayer({ id: "sroute-label", type: "symbol", source: "sroute", filter: ["has", "label"],
+    layout: { "symbol-placement": "line-center", "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-offset": [0, -1.2] },
+    paint: { "text-color": INK, "text-halo-color": "#fff", "text-halo-width": 2.5 } });
+  if (PENDING_ROUTE) showSightRoute(PENDING_ROUTE);
+
   // места
   const feats = [];
   STOPS.forEach(s => s.sights.forEach(t => feats.push({ type: "Feature", id: feats.length,
@@ -190,9 +206,10 @@ STOPS.forEach(s => {
 });
 function updatePins() {
   const z = map.getZoom();
-  STOPS.forEach(s => PIN[s.id].classList.toggle("hide", z < (MIN_ZOOM[s.id] || 0) && ACTIVE_STOP !== s.id));
+  // вблизи номера остановок не нужны: они закрывали домик и места
+  STOPS.forEach(s => PIN[s.id].classList.toggle("hide", z >= 10.5 || (z < (MIN_ZOOM[s.id] || 0) && ACTIVE_STOP !== s.id)));
 }
-map.on("zoomend", updatePins); map.on("load", updatePins);
+map.on("zoom", updatePins); map.on("load", updatePins);
 
 // ---------- кнопки ----------
 document.getElementById("zin").onclick = () => map.zoomIn();
@@ -224,9 +241,10 @@ function wikiPhoto(title) {
     .then(j => j && j.thumbnail ? { src: j.thumbnail.source.replace(/\/\d+px-/, "/960px-"), small: j.thumbnail.source, page: j.content_urls?.desktop?.page, credit: "Фото: Википедия" } : null)
     .catch(() => null);
 }
+// все фото лежат в img/; Википедию в браузере не дёргаем — она режет частые запросы, и фото не приходили
 function photoOf(item) {
   if (item.photo) return Promise.resolve({ src: item.photo, small: item.photo, page: item.creditUrl, credit: "Фото: " + (item.credit || "Wikimedia Commons") });
-  return wikiPhoto(item.wiki);
+  return Promise.resolve(null);
 }
 function fillPhoto(box, item) {
   photoOf(item).then(ph => {
@@ -280,27 +298,62 @@ function legsHTML(s) {
     <span><b>${esc(l.what)}</b><small>${esc(l.from)} → ${esc(l.at)}</small></span>
     <span class="t">${esc(l.time)}${l.km ? `<small>${l.km} км</small>` : ""}</span></li>`).join("")}</ol>`;
 }
+// ---------- путь до места: дорога от жилья + лодка / пешком ----------
+const SR = window.SIGHT_ROUTES || {}, EMPTY = { type: "FeatureCollection", features: [] };
+const MODE = { road: ["🛵", "Дорога"], boat: ["🚤", "Лодка"], walk: ["🚶", "Пешком"], trek: ["🚙", "Джип 4×4 и пешком"] };
+let PENDING_ROUTE = null;
+const dur = m => m == null ? "" : m < 60 ? `≈ ${Math.max(5, Math.round(m / 5) * 5)} мин` : `≈ ${Math.floor(m / 60)} ч ${Math.round(m % 60 / 10) * 10 || ""}`.replace(/ $/, "").replace(/ч (\d+)$/, "ч $1 мин");
+function routeParts(t) {
+  const r = SR[t.id]; if (!r) return [];
+  const parts = [];
+  if (r.road) parts.push({ mode: "road", ...r.road });
+  if (r.last) parts.push({ ...r.last, min: r.last.mode === "trek" ? null : r.last.min });
+  return parts;
+}
+function routeShort(t) {
+  const ps = routeParts(t); if (!ps.length) return "";
+  return ps.map(p => `${MODE[p.mode][0]} ${p.km} км${p.min != null ? " · " + dur(p.min) : ""}`).join(" + ");
+}
+function showSightRoute(t) {
+  const src = map.getSource && map.getSource("sroute");
+  if (!src) { PENDING_ROUTE = t; return; }
+  PENDING_ROUTE = null;
+  if (!t) { src.setData(EMPTY); return; }
+  const ps = routeParts(t), base = t.stop.base;
+  const feats = ps.map(p => ({ type: "Feature", properties: { mode: p.mode, label: `${MODE[p.mode][0]} ${p.km} км${p.min != null ? " · " + dur(p.min) : ""}` },
+    geometry: { type: "LineString", coordinates: p.coords } }));
+  if (ps.length && base) feats.push({ type: "Feature", properties: { mode: "start" }, geometry: { type: "Point", coordinates: base } });
+  src.setData({ type: "FeatureCollection", features: feats });
+}
+
 function sightItem(t) {
+  const r = routeShort(t);
   return `<li data-id="${t.id}" tabindex="0"><span class="th">${ART.draw(t.id, false)}</span>
-    <span><b>${esc(t.ru)}</b><small>${esc(t.go || t.en)}</small></span><span class="go">›</span></li>`;
+    <span class="tx"><b>${esc(t.ru)}</b>${r ? `<em class="rt">${r}</em>` : ""}<small>${esc(t.go || t.en)}</small></span><span class="go">›</span></li>`;
 }
 const GROUPS = [["must", "★ Обязательно"], ["opt", "Если будет время"], ["view", "Смотреть издалека"], ["home", "Жильё"], ["transport", "Транспорт"]];
-function navHTML(prev, next, mid) {
-  const b = (o, dir) => o ? `<button class="nv ${dir}" data-go="${o.type}:${o.id}" aria-label="${dir === "prev" ? "Назад" : "Дальше"}: ${esc(o.label)}">
-    ${dir === "prev" ? "‹ " : ""}<span>${esc(o.label)}</span>${dir === "next" ? " ›" : ""}</button>` : `<span class="nv ${dir} off"></span>`;
-  return `${b(prev, "prev")}<span class="mid">${mid}</span>${b(next, "next")}`;
+// верх шторки: все остановки номерами — переход в одно касание
+function stepsHTML(cur) {
+  return `<div class="steps" role="tablist">${STOPS.map(s => `<button class="st${s.id === cur ? " on" : ""}" data-go="stop:${s.id}"
+    title="${esc(s.ru)}, ${esc(s.dates)}" aria-label="${s.n}. ${esc(s.ru)}, ${esc(s.dates)}" role="tab" aria-selected="${s.id === cur}">${s.n}</button>`).join("")}</div>`;
+}
+function subHTML(prev, up, next) {
+  const b = (o, dir) => o ? `<button class="nv ${dir}" data-go="sight:${o.id}">${dir === "prev" ? "‹ " : ""}<span>${esc(o.ru)}</span>${dir === "next" ? " ›" : ""}</button>` : `<span class="nv off"></span>`;
+  return `<div class="sub">${b(prev, "prev")}${up}${b(next, "next")}</div>`;
 }
 function wireNav() {
   nav.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  nav.querySelector(".st.on")?.scrollIntoView({ inline: "center", block: "nearest" });
 }
 function go(ref) { const [type, id] = ref.split(":"); type === "stop" ? openStop(id, true) : openSight(id, true); }
-function stopRef(s) { return s && { type: "stop", id: s.id, label: s.n + ". " + s.ru }; }
 // порядок мест внутри остановки: как в списке шторки
 function ordered(s) { return GROUPS.flatMap(([p]) => s.sights.filter(t => t.p === p)); }
 
 function openStop(id, fly) {
-  const s = STOP[id]; ACTIVE_STOP = id; VIEW = { type: "stop", id }; setActive(id); updatePins();
-  nav.innerHTML = navHTML(stopRef(STOPS[s.i - 1]), stopRef(STOPS[s.i + 1]), `${s.n} из ${STOPS.length}`); wireNav();
+  const s = STOP[id]; ACTIVE_STOP = id; VIEW = { type: "stop", id }; setActive(id); updatePins(); showSightRoute(null);
+  nav.innerHTML = stepsHTML(id) + `<div class="sub stop"><button class="nv prev" ${s.i ? `data-go="stop:${STOPS[s.i - 1].id}"` : "disabled"}>‹</button>
+    <span class="cur"><b>${s.n}. ${esc(s.ru)}</b><small>${esc(s.dates)} · ${esc(s.dur)}</small></span>
+    <button class="nv next" ${STOPS[s.i + 1] ? `data-go="stop:${STOPS[s.i + 1].id}"` : "disabled"}>›</button></div>`; wireNav();
   body.innerHTML = `<div class="photo" id="ph">${ART.draw(id)}</div>
   <div class="sb"><span class="num">${s.n}</span><h2>${esc(s.ru)}</h2><div class="en">${esc(s.en)}</div>
   <div class="tags"><span class="tag">${esc(s.dates)}</span><span class="tag">${esc(s.dur)}</span>${s.flag ? `<span class="tag warn">${esc(s.flag)}</span>` : ""}</div>
@@ -329,24 +382,38 @@ function openStop(id, fly) {
 function openSight(id, fly) {
   const t = SIGHT[id], s = t.stop, list = ordered(s), k = list.indexOf(t);
   ACTIVE_STOP = s.id; VIEW = { type: "sight", id }; setActive(s.id); updatePins();
-  const ref = o => o && { type: "sight", id: o.id, label: o.ru };
-  nav.innerHTML = navHTML(ref(list[k - 1]), ref(list[k + 1]), `<button class="up" data-go="stop:${s.id}">${s.n}. ${esc(s.ru)} · ${k + 1}/${list.length}</button>`); wireNav();
-  const dest = `${t.ll[1]},${t.ll[0]}`;
+  nav.innerHTML = stepsHTML(s.id) + subHTML(list[k - 1], `<button class="up" data-go="stop:${s.id}">← ${esc(s.ru)}<small>${k + 1} из ${list.length}</small></button>`, list[k + 1]); wireNav();
+  const dest = `${t.ll[1]},${t.ll[0]}`, ps = routeParts(t);
+  const fromHome = s.base ? `&origin=${s.base[1]},${s.base[0]}` : "";
+  const startName = s.sights.some(x => x.p === "home") ? "от жилья" : "от центра";
   body.innerHTML = `<div class="photo" id="ph">${ART.draw(id)}</div>
   <div class="sb"><h2>${esc(t.ru)}</h2><div class="en">${esc(t.en)}</div><span class="pri ${t.p}">${PRI[t.p]}</span>
   <p class="lead">${esc(t.d)}</p>
-  ${t.go ? `<section><h3>Как добраться</h3><div class="how">${esc(t.go)}</div></section>` : ""}
+  <section><h3>Как добраться</h3>
+  ${ps.length ? `<ol class="legs route">${ps.map((p, i) => `<li class="${p.mode}"><span class="g" aria-hidden="true">${MODE[p.mode][0]}</span>
+    <span><b>${MODE[p.mode][1]}</b><small>${i === 0 && p.mode === "road" ? startName + (t.via ? " до пристани / старта" : "") : p.mode === "boat" ? "от пристани, на туре или лодке" : p.mode === "trek" ? "по пеплу к кратеру, только с туром" : "по тропе"}</small></span>
+    <span class="t">${p.min != null ? dur(p.min) : ""}<small>${p.km} км</small></span></li>`).join("")}</ol>
+    <p class="note">На карте путь нарисован: красный — по дороге, синий пунктир — на лодке, фиолетовый — пешком.</p>` : ""}
+  ${t.go ? `<div class="how">${esc(t.go)}</div>` : ""}</section>
   <div class="acts">
-    <a class="btn main" href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Проложить маршрут ↗</a>
+    <a class="btn main" href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Маршрут отсюда, где я сейчас ↗</a>
+    ${fromHome ? `<a class="btn main alt" href="https://www.google.com/maps/dir/?api=1${fromHome}&destination=${dest}" target="_blank" rel="noopener">Маршрут ${startName} в Google Maps ↗</a>` : ""}
     <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${dest}" target="_blank" rel="noopener">Место в Google Maps ↗</a>
     <a class="btn" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(t.en + " " + (s.id === "nhatrang" ? "Vietnam" : "Philippines"))}" target="_blank" rel="noopener">Ещё фото ↗</a>
   </div></div>`;
   fillPhoto(body.querySelector("#ph"), t);
-  show();
-  if (fly) map.flyTo({ center: t.ll, zoom: Math.max(map.getZoom(), (s.zoom || 11) + 1.5), padding: pad(), duration: calm ? 0 : 1100 });
+  show(); showSightRoute(t);
+  if (fly) {
+    // показываем весь путь от жилья до места, а если пути нет — само место
+    const pts = ps.flatMap(p => p.coords).concat([t.ll]);
+    if (pts.length > 1) {
+      const lo = pts.map(p => p[0]), la = pts.map(p => p[1]);
+      map.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding: pad(), maxZoom: 15, duration: calm ? 0 : 1100 });
+    } else map.flyTo({ center: t.ll, zoom: Math.max(map.getZoom(), (s.zoom || 11) + 1.5), padding: pad(), duration: calm ? 0 : 1100 });
+  }
 }
 function show() { sheet.classList.add("open"); document.body.classList.add("sheet-open"); body.scrollTop = 0; }
-function closeSheet() { sheet.classList.remove("open"); document.body.classList.remove("sheet-open"); ACTIVE_STOP = null; VIEW = null; setActive(null); updatePins(); }
+function closeSheet() { sheet.classList.remove("open"); document.body.classList.remove("sheet-open"); ACTIVE_STOP = null; VIEW = null; setActive(null); updatePins(); showSightRoute(null); }
 document.getElementById("close").onclick = closeSheet;
 
 // листание: стрелки клавиатуры и свайп по шторке
