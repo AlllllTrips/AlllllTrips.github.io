@@ -438,5 +438,9 @@ sheet.addEventListener("touchend", e => {
 // во время поездки сразу открыть сегодняшнюю остановку
 const today = new Date().toISOString().slice(0, 10);
 const cur = [...STOPS].reverse().find(s => s.start && s.start <= today);
-if (cur && today <= "2027-02-08") map.once("load", () => openStop(cur.id, true));
+// map.html#elnido — открыть сразу эту остановку (ссылки с главной)
+const fromHash = STOP[decodeURIComponent(location.hash.slice(1))];
+if (fromHash) map.once("load", () => openStop(fromHash.id, true));
+else if (cur && today <= "2027-02-08") map.once("load", () => openStop(cur.id, true));
+addEventListener("hashchange", () => { const s = STOP[location.hash.slice(1)]; if (s) openStop(s.id, true); });
 })();

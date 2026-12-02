@@ -2,44 +2,72 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Филиппины: маршрут и места на карте</title>
-<meta name="description" content="Маршрут по Филиппинам: Манила, Эль-Нидо, Порт-Бартон, Пуэрто-Принсеса, Пинатубо, Тагайтай. Карта, места и план по дням.">
-<meta name="theme-color" content="#143026">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Поездка: Филиппины → Вьетнам → домой</title>
+<meta name="theme-color" content="#fbf7ec">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
 </head>
 <body>
-<div id="map" aria-label="Карта маршрута"></div>
+<div class="wrap">
+  <header class="hero" style="background-image:url(img/w-el-nido-palawan.jpg)">
+    <div class="in">
+      <h1>Филиппины → Вьетнам → домой</h1>
+      <p>11 декабря – конец января</p>
+      <div class="count" id="count"></div>
+    </div>
+  </header>
 
-<header class="title"><b id="ttl"></b><span id="rt"></span></header>
-<div class="ctrl">
-  <button id="zin" aria-label="Приблизить">+</button>
-  <button id="zout" aria-label="Отдалить">−</button>
-  <button id="zall" aria-label="Весь маршрут" title="Весь маршрут">⤢</button>
-  <button id="sat" class="txt" aria-pressed="false" title="Спутниковые снимки">Спутник</button>
+  <h2>Филиппины <span class="pill">11 дек – 9 янв</span></h2>
+  <div class="tiles">
+    <a class="tile main" href="map.html"><span class="ic">🗺️</span><b>Карта маршрута</b><span>Остановки, места, как добраться от жилья</span></a>
+    <a class="tile" href="checklist.html"><span class="ic">✅</span><b>Чек-лист</b><span id="chk">Билеты, жильё, eTravel, регистрации</span><span class="bar"><i id="chkbar" style="width:0"></i></span></a>
+    <a class="tile" href="english.html"><span class="ic">💬</span><b>Английский</b><span>Фразы для границы, Grab, жилья, туров и кафе</span></a>
+  </div>
+  <ul class="stops" id="stops"></ul>
+
+  <h2>Вьетнам <span class="pill">с 9 янв</span></h2>
+  <div class="card two">
+    <img src="img/w-nha-trang.jpg" alt="Нячанг">
+    <div>
+      <b>Нячанг</b>
+      <p class="muted">Перелёт 9 января через Хошимин, прилёт в Камрань. Без визы до 30 дней. Пара недель отдыха: море, Хон Чонг, башни По Нагар.</p>
+      <a href="map.html#nhatrang">Нячанг на карте →</a>
+    </div>
+  </div>
+
+  <h2>Домой, в Казахстан <span class="pill">конец января</span></h2>
+  <div class="card">
+    <p>Прямой рейс Air Astana из Нячанга. Дату решишь на месте — билет в чек-листе.</p>
+    <p class="muted" id="homeState"></p>
+  </div>
 </div>
-<div class="hint" id="hint">Нажми на город, дальше листай стрелками</div>
-<div class="legend" id="legend">
-  <span><i class="s"></i>паром</span><span><i class="l"></i>по дороге</span><span><i class="a"></i>самолёт</span>
-  <span><b class="star">★</b>обязательно</span><span><b class="dot" style="background:#f5b031"></b>если будет время</span><span><b class="house"></b>жильё</span><span><b class="dot sm" style="background:#fff"></b>транспорт</span>
-</div>
-<nav class="chips" id="chips" aria-label="Остановки"></nav>
-
-<aside class="sheet" id="sheet" aria-live="polite">
-  <div class="grab"></div>
-  <nav class="sheet-nav" id="sheetNav" aria-label="Листать"></nav>
-  <button class="close" id="close" aria-label="Закрыть">×</button>
-  <div class="sheet-scroll" id="sheetBody"></div>
-</aside>
-
-<script src="vendor/maplibre-gl.js"></script>
 <script src="data.js"></script>
-<script src="routes.js"></script>
-<script src="art.js"></script>
-<script src="app.js"></script>
+<script src="checklist.js"></script>
+<script>
+(() => {
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const day = d => { const x = new Date(d + "T00:00:00"); return x; };
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const stops = TRIP.stops.filter(s => s.id !== "nhatrang");
+const cur = [...TRIP.stops].reverse().find(s => s.start && day(s.start) <= today);
+// обратный отсчёт или где ты сейчас
+const left = Math.round((day("2026-12-11") - today) / 864e5);
+const c = document.getElementById("count");
+if (left > 0) c.textContent = `До вылета ${left} ${left % 10 === 1 && left % 100 !== 11 ? "день" : [2, 3, 4].includes(left % 10) && ![12, 13, 14].includes(left % 100) ? "дня" : "дней"}`;
+else if (cur) c.textContent = `Сейчас: ${cur.ru}, ${cur.dates}`;
+else c.remove();
+document.getElementById("stops").innerHTML = stops.map(s => `<li><a href="map.html#${s.id}" class="${cur && cur.id === s.id ? "now" : ""}"><i>${s.n}</i><b>${esc(s.ru)}</b><small>${esc(s.dates)}</small></a></li>`).join("");
+// прогресс чек-листа
+let st = {}; try { st = JSON.parse(localStorage.getItem("checks") || "{}"); } catch (e) {}
+const all = CHECKS.flatMap(g => g.items), done = all.filter(i => st[i.id]).length;
+const late = all.filter(i => !st[i.id] && i.by && day(i.by) < today).length;
+document.getElementById("chk").textContent = `Сделано ${done} из ${all.length}` + (late ? ` · просрочено ${late}` : "");
+document.getElementById("chkbar").style.width = (done / all.length * 100) + "%";
+document.getElementById("homeState").textContent = st["home-ticket"] ? "Билет домой куплен ✓" : "Билет домой ещё не куплен.";
+})();
+</script>
 </body>
 </html>

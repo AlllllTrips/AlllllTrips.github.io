@@ -148,3 +148,4 @@ button:focus-visible,.chip:focus-visible,.list li:focus-visible{outline:3px soli
 .note{font-size:12.5px;color:var(--muted);margin:2px 0 10px}
 .btn.main.alt{background:#efe6d0;color:var(--ink)}
 .legs b,.legs small{white-space:normal}@media(max-width:819px){body.sheet-open .title,body.sheet-open .hint{display:none}}
+.title .home{display:inline-block;font:800 12px Manrope;color:#cfe5d2;text-decoration:none;margin-bottom:2px}.title .home:hover{color:#fff}

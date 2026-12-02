@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Чек-лист поездки</title>
+<meta name="theme-color" content="#fbf7ec">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="top"><a class="back" href="./">← Главная</a></div>
+  <h1>Чек-лист: ничего не забыть</h1>
+  <p class="sub">Отмечай галочками — отметки сохраняются на этом устройстве. Красным — что уже пора сделать.</p>
+  <div class="prog"><div class="row"><span id="cnt"></span><label><input type="checkbox" id="hide"> скрыть сделанное</label></div><div class="bar"><i id="bar"></i></div></div>
+  <div id="list"></div>
+</div>
+<script src="checklist.js"></script>
+<script>
+(() => {
+const KEY = "checks", st = (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } })();
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const M = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+function due(by) {
+  if (!by) return "";
+  const d = new Date(by + "T00:00:00"), days = Math.round((d - today) / 864e5);
+  const cls = days < 0 ? "late" : days <= 3 ? "soon" : "";
+  const txt = days < 0 ? "просрочено" : days === 0 ? "сегодня" : days === 1 ? "завтра" : `до ${d.getDate()} ${M[d.getMonth()]}`;
+  return `<span class="due ${cls}">${txt}</span>`;
+}
+const list = document.getElementById("list");
+list.innerHTML = CHECKS.map(g => `<h3>${esc(g.g)}</h3><ul class="chk">${g.items.map(it => `<li class="${st[it.id] ? "done" : ""}">
+  <label><input type="checkbox" data-id="${it.id}" ${st[it.id] ? "checked" : ""}><span class="t"><b>${esc(it.t)}</b>${it.n ? `<small>${esc(it.n)}</small>` : ""}</span>${st[it.id] ? "" : due(it.by)}</label></li>`).join("")}</ul>`).join("");
+const all = CHECKS.flatMap(g => g.items);
+function upd() {
+  const n = all.filter(i => st[i.id]).length;
+  document.getElementById("cnt").textContent = `Сделано ${n} из ${all.length}`;
+  document.getElementById("bar").style.width = (n / all.length * 100) + "%";
+}
+list.addEventListener("change", e => {
+  const cb = e.target.closest("input[data-id]"); if (!cb) return;
+  st[cb.dataset.id] = cb.checked; if (!cb.checked) delete st[cb.dataset.id];
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (er) {}
+  const li = cb.closest("li"); li.classList.toggle("done", cb.checked);
+  const it = all.find(i => i.id === cb.dataset.id), old = li.querySelector(".due");
+  if (cb.checked) old?.remove(); else if (!old && it.by) li.querySelector("label").insertAdjacentHTML("beforeend", due(it.by));
+  upd();
+});
+const hide = document.getElementById("hide");
+hide.checked = localStorage.getItem("checks-hide") === "1";
+const applyHide = () => { document.getElementById("root").classList.toggle("hide-done", hide.checked); try { localStorage.setItem("checks-hide", hide.checked ? "1" : "0"); } catch (e) {} };
+hide.onchange = applyHide; applyHide(); upd();
+})();
+</script>
+</body>
+</html>

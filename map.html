@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Филиппины: маршрут и места на карте</title>
+<meta name="description" content="Маршрут по Филиппинам: Манила, Эль-Нидо, Порт-Бартон, Пуэрто-Принсеса, Пинатубо, Тагайтай. Карта, места и план по дням.">
+<meta name="theme-color" content="#143026">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" aria-label="Карта маршрута"></div>
+
+<header class="title"><a class="home" href="./" aria-label="На главную">← Главная</a><b id="ttl"></b><span id="rt"></span></header>
+<div class="ctrl">
+  <button id="zin" aria-label="Приблизить">+</button>
+  <button id="zout" aria-label="Отдалить">−</button>
+  <button id="zall" aria-label="Весь маршрут" title="Весь маршрут">⤢</button>
+  <button id="sat" class="txt" aria-pressed="false" title="Спутниковые снимки">Спутник</button>
+</div>
+<div class="hint" id="hint">Нажми на город, дальше листай стрелками</div>
+<div class="legend" id="legend">
+  <span><i class="s"></i>паром</span><span><i class="l"></i>по дороге</span><span><i class="a"></i>самолёт</span>
+  <span><b class="star">★</b>обязательно</span><span><b class="dot" style="background:#f5b031"></b>если будет время</span><span><b class="house"></b>жильё</span><span><b class="dot sm" style="background:#fff"></b>транспорт</span>
+</div>
+<nav class="chips" id="chips" aria-label="Остановки"></nav>
+
+<aside class="sheet" id="sheet" aria-live="polite">
+  <div class="grab"></div>
+  <nav class="sheet-nav" id="sheetNav" aria-label="Листать"></nav>
+  <button class="close" id="close" aria-label="Закрыть">×</button>
+  <div class="sheet-scroll" id="sheetBody"></div>
+</aside>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="data.js"></script>
+<script src="routes.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
