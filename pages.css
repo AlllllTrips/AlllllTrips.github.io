@@ -280,3 +280,28 @@ h2[id]{scroll-margin-top:56px}
 .mini{display:block;aspect-ratio:16/10;object-fit:cover;background:#a9c6f0}
 @media (max-width:959px){.cgrid aside{order:-1}.cgrid main h2{margin-top:24px}.tool .mini{aspect-ratio:16/7}}
 @media (min-width:900px){.country{min-height:max(460px,calc(100vh - 140px))}}
+/* флаги */
+.flag{flex:none;display:inline-block;height:1em;width:auto;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.12);vertical-align:middle}
+.country .name{display:flex;align-items:center;gap:12px}
+.country .name .flag{height:30px}
+.banner h1{display:flex;align-items:center;gap:14px}
+.banner h1 .flag{height:.6em}
+#sw a{display:inline-flex;align-items:center;gap:6px}
+#sw .flag{height:12px}
+@media (min-width:900px){.countries{grid-template-columns:1fr 1fr}.country .name .flag{height:38px}}
+/* страница страны: инструменты в ряд, маршрут на всю ширину */
+.tools{display:grid;gap:12px;margin-top:16px}
+@media (min-width:760px){.tools{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
+.tools .tool .mini{aspect-ratio:16/7}
+.tools .tool>small:last-child{margin-top:auto}
+@media (min-width:700px){.stopcards{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}}
+.tools .tool .mini{aspect-ratio:16/6}
+.places{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.places span{font-size:12px;background:var(--raised);border-radius:6px;padding:2px 8px;color:var(--text2)}
+.pair{display:grid;gap:0 24px}
+@media (min-width:960px){.pair{grid-template-columns:1fr 1fr;align-items:start}}
+.country.ph{background-size:auto 108%;background-position:center bottom}
+@media (max-width:899px){.country.ph{background-size:cover}}
+.tools .tool .mini{aspect-ratio:auto;height:180px;width:100%}
+.country.ph,.country.ph{background-size:auto 110%;background-position:center bottom}
+@media (max-width:899px){.country{min-height:calc((100svh - 100px) / 2)}.country.ph{background-size:auto 112%}}

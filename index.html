@@ -24,7 +24,7 @@
 <script src="trip.js"></script>
 <script>
 (() => {
-const { COUNTRY, ORDER, day, today, plural, fmt, progress, esc } = TRIPX;
+const { FLAG, COUNTRY, ORDER, day, today, plural, fmt, progress, esc } = TRIPX;
 const t0 = day(COUNTRY.ph.from), t1 = day(COUNTRY.vn.to);
 const inTrip = today >= t0 && today <= t1;
 const left = Math.round((t0 - today) / 864e5);
@@ -36,7 +36,7 @@ document.getElementById("countries").innerHTML = ORDER.map(c => {
   const C = COUNTRY[c], p = progress(c);
   const now = today >= day(C.from) && (c === "vn" || today < day(C.to));
   return `<a class="country ${c}${now ? " now" : ""}" href="country.html?c=${c}" style="background-image:url(${C.photo})">
-    <span class="in"><span class="when">${C.dates}${now ? " · сейчас" : ""}</span><b>${C.name}</b><span class="what">${esc(C.short)}</span>
+    <span class="in"><span class="when">${C.dates}${now ? " · сейчас" : ""}</span><span class="name">${FLAG[c]}<b>${C.name}</b></span><span class="what">${esc(C.short)}</span>
     ${p ? `<span class="facts"><span>Чек-лист ${p.done} из ${p.all}${p.late ? ` · просрочено ${p.late}` : ""}</span></span>` : ""}
     <span class="go">Открыть ${ICON("next", 16)}</span></span></a>`;
 }).join("");

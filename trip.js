@@ -13,6 +13,13 @@ window.TRIPX = (() => {
       short: "Нячанг: море и отдых, без визы до 30 дней. В конце января — домой рейсом Air Astana", checks: "vn" }
   };
   const ORDER = ["ph", "vn"];
+  // флаги рисуем сами: эмодзи-флаги на Windows показываются буквами
+  const star = (cx, cy, R, r) => Array.from({ length: 10 }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r : R; return `${(cx + Math.cos(a) * q).toFixed(1)},${(cy + Math.sin(a) * q).toFixed(1)}`; }).join(" ");
+  const rays = Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4; return `<line x1="${180 + Math.cos(a) * 62}" y1="${300 + Math.sin(a) * 62}" x2="${180 + Math.cos(a) * 105}" y2="${300 + Math.sin(a) * 105}" stroke="#fcd116" stroke-width="18"/>`; }).join("");
+  const FLAG = {
+    ph: `<svg class="flag" viewBox="0 0 1200 600" aria-label="Флаг Филиппин"><rect width="1200" height="300" fill="#0038a8"/><rect y="300" width="1200" height="300" fill="#ce1126"/><path d="M0 0 519.6 300 0 600Z" fill="#fff"/>${rays}<circle cx="180" cy="300" r="52" fill="#fcd116"/><polygon points="${star(62, 72, 34, 13)}" fill="#fcd116"/><polygon points="${star(62, 528, 34, 13)}" fill="#fcd116"/><polygon points="${star(440, 300, 34, 13)}" fill="#fcd116"/></svg>`,
+    vn: `<svg class="flag" viewBox="0 0 900 600" aria-label="Флаг Вьетнама"><rect width="900" height="600" fill="#da251d"/><polygon points="${star(450, 310, 180, 69)}" fill="#ffff00"/></svg>`
+  };
   let st = {}; try { st = JSON.parse(localStorage.getItem("checks") || "{}"); } catch (e) {}
   const items = c => (window.CHECKS || []).filter(g => (g.c || "ph") === c).flatMap(g => g.items);
   const progress = c => { const C = COUNTRY[c]; if (!C.checks) return null; const all = items(C.checks);
@@ -21,5 +28,5 @@ window.TRIPX = (() => {
   const nextUp = (c, n = 4) => items(c).filter(i => !st[i.id]).sort((a, b) => (a.by || "9").localeCompare(b.by || "9")).slice(0, n);
   const due = by => { if (!by) return ""; const d = Math.round((day(by) - today) / 864e5);
     return `<span class="due ${d < 0 ? "late" : d <= 3 ? "soon" : ""}">${d < 0 ? "просрочено" : d === 0 ? "сегодня" : d === 1 ? "завтра" : "до " + fmt(by)}</span>`; };
-  return { esc, day, today, plural, fmt, COUNTRY, ORDER, progress, nextUp, due, checked: id => !!st[id] };
+  return { FLAG, esc, day, today, plural, fmt, COUNTRY, ORDER, progress, nextUp, due, checked: id => !!st[id] };
 })();
