@@ -7,18 +7,28 @@
 <meta name="theme-color" content="#fbf7ec">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="pages.css">
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a class="back" href="./">← Главная</a></div>
+  <div class="top"><a class="back" href="./"><span data-i="back"></span>Главная</a></div>
   <h1>Английский для Филиппин</h1>
-  <p class="sub">На Филиппинах английский — второй официальный: его понимают почти все. Говори просто и медленно. 🔊 — послушать.</p>
-  <p class="tip">Вежливость решает: добавляй <b>please</b>, <b>thank you</b>, а к старшим — <b>sir / ma'am</b>. Местные так и обращаются к тебе.</p>
-  <input class="search" id="q" type="search" placeholder="Поиск: такси, сдача, вода…" autocomplete="off">
-  <nav class="toc" id="toc"></nav>
-  <div id="list"></div>
+  <p class="sub">Английский на Филиппинах понимают почти все. Говори просто и медленно, добавляй please и thank you, к старшим — sir или ma'am</p>
+  <div class="stat" id="today"></div>
+  <nav class="tabs" id="tabs"></nav>
+  <label class="topic" id="topicRow" hidden>Тема <select id="topic"></select></label>
+  <div class="pane" id="p-plan"></div>
+  <div class="pane" id="p-cards" hidden></div>
+  <div class="pane" id="p-quiz" hidden></div>
+  <div class="pane" id="p-listen" hidden></div>
+  <div class="pane" id="p-build" hidden></div>
+  <div class="pane" id="p-talk" hidden></div>
+  <div class="pane" id="p-list" hidden>
+    <input class="search" id="q" type="search" placeholder="Поиск: такси, сдача, вода…" autocomplete="off">
+    <nav class="toc" id="toc"></nav>
+    <div id="list"></div>
+  </div>
 </div>
 <script>
 const P = [
@@ -102,28 +112,8 @@ const P = [
   ["Masarap!", "Вкусно!"],
   ["Oo / Hindi", "Да / Нет"]]]
 ];
-const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-const list = document.getElementById("list"), toc = document.getElementById("toc");
-toc.innerHTML = P.map((g, i) => `<a href="#g${i}">${esc(g[0])}</a>`).join("");
-list.innerHTML = P.map((g, i) => `<section data-g><h3 id="g${i}">${esc(g[0])}</h3><ul class="ph">${g[1].map(([en, ru]) =>
-  `<li data-s="${esc((en + " " + ru).toLowerCase())}"><span class="t"><span class="en">${esc(en)}</span><span class="ru">${esc(ru)}</span></span>
-  ${i === P.length - 1 ? "" : `<button class="say" aria-label="Послушать: ${esc(en)}" data-en="${esc(en)}">🔊</button>`}</li>`).join("")}</ul></section>`).join("");
-// озвучка встроенным голосом телефона
-const tts = "speechSynthesis" in window;
-list.addEventListener("click", e => {
-  const b = e.target.closest(".say"); if (!b || !tts) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(b.dataset.en.replace("…", "")); u.lang = "en-US"; u.rate = .9;
-  const v = speechSynthesis.getVoices().find(v => /^en[-_](US|GB|PH)/i.test(v.lang)); if (v) u.voice = v;
-  b.classList.add("on"); u.onend = u.onerror = () => b.classList.remove("on");
-  speechSynthesis.speak(u);
-});
-if (!tts) document.querySelectorAll(".say").forEach(b => b.remove());
-document.getElementById("q").addEventListener("input", e => {
-  const q = e.target.value.trim().toLowerCase();
-  list.querySelectorAll("li").forEach(li => li.hidden = q && !li.dataset.s.includes(q));
-  list.querySelectorAll("section").forEach(s => s.hidden = q && !s.querySelector("li:not([hidden])"));
-});
 </script>
+<script src="icons.js"></script>
+<script src="english.js"></script>
 </body>
 </html>

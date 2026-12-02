@@ -307,7 +307,7 @@ function wireTodo() {
     try { localStorage.setItem("todo", JSON.stringify(st)); } catch (e) {}
   });
 }
-const GLYPH = { air: "✈", sea: "⛴", land: "🚐" };
+const GLYPH = { air: ICON("plane"), sea: ICON("ship"), land: ICON("bus") };
 function legsHTML(s) {
   const ls = LEGS.filter(l => l.to === s.id);
   if (!ls.length) return "";
@@ -317,7 +317,7 @@ function legsHTML(s) {
 }
 // ---------- путь до места: дорога от жилья + лодка / пешком ----------
 const SR = window.SIGHT_ROUTES || {}, EMPTY = { type: "FeatureCollection", features: [] };
-const MODE = { road: ["🛵", "Дорога"], boat: ["🚤", "Лодка"], walk: ["🚶", "Пешком"], trek: ["🚙", "Джип 4×4 и пешком"], view: ["👀", "Смотреть с берега"] };
+const MODE = { road: ["car", "Дорога", "дорога"], boat: ["boat", "Лодка", "лодка"], walk: ["walk", "Пешком", "пешком"], trek: ["trek", "Джип 4×4 и пешком", "джип и пешком"], view: ["view", "Смотреть с берега", "вид"] };
 let PENDING_ROUTE = null;
 const dur = m => m == null ? "" : m < 60 ? `≈ ${Math.max(5, Math.round(m / 5) * 5)} мин` : `≈ ${Math.floor(m / 60)} ч ${Math.round(m % 60 / 10) * 10 || ""}`.replace(/ $/, "").replace(/ч (\d+)$/, "ч $1 мин");
 function routeParts(t) {
@@ -329,7 +329,7 @@ function routeParts(t) {
 }
 function routeShort(t) {
   const ps = routeParts(t); if (!ps.length) return "";
-  return ps.map(p => `${MODE[p.mode][0]} ${p.km} км${p.min != null ? " · " + dur(p.min) : ""}`).join(" + ");
+  return ps.map(p => `${MODE[p.mode][2]} ${p.km} км${p.min != null ? " · " + dur(p.min) : ""}`).join(" + ");
 }
 // пути от жилья ко всем местам остановки; выбранное место — ярко и с подписью
 function showSightRoute(sel, stop) {
@@ -340,7 +340,7 @@ function showSightRoute(sel, stop) {
   if (!s) { src.setData(EMPTY); return; }
   const feats = [];
   s.sights.forEach(t => routeParts(t).forEach(p => feats.push({ type: "Feature",
-    properties: { mode: p.mode, sel: t === sel ? 1 : 0, ...(t === sel ? { label: `${MODE[p.mode][0]} ${p.km} км${p.min != null ? " · " + dur(p.min) : ""}` } : {}) },
+    properties: { mode: p.mode, sel: t === sel ? 1 : 0, ...(t === sel ? { label: `${MODE[p.mode][2]} ${p.km} км${p.min != null ? " · " + dur(p.min) : ""}` } : {}) },
     geometry: { type: "LineString", coordinates: p.coords } })));
   if (feats.length && s.base) feats.push({ type: "Feature", properties: { mode: "start" }, geometry: { type: "Point", coordinates: s.base } });
   // выбранный путь рисуется поверх остальных
@@ -412,7 +412,7 @@ function openSight(id, fly) {
   <div class="sb"><h2>${esc(t.ru)}</h2><div class="en">${esc(t.en)}</div><span class="pri ${t.p}">${PRI[t.p]}</span>
   <p class="lead">${esc(t.d)}</p>
   <section><h3>Как добраться</h3>
-  ${ps.length ? `<ol class="legs route">${ps.map((p, i) => `<li class="${p.mode}"><span class="g" aria-hidden="true">${MODE[p.mode][0]}</span>
+  ${ps.length ? `<ol class="legs route">${ps.map((p, i) => `<li class="${p.mode}"><span class="g" aria-hidden="true">${ICON(MODE[p.mode][0])}</span>
     <span><b>${MODE[p.mode][1]}</b><small>${i === 0 && p.mode === "road" ? startName + (t.via ? { boat: " до пристани", walk: " до начала тропы", trek: " до старта похода", view: " до берега озера" }[t.via.mode] : "") : p.mode === "boat" ? "от пристани, на туре или лодке" : p.mode === "trek" ? "по пеплу к кратеру, только с туром" : p.mode === "view" ? "на остров не пускают — вид с берега и со смотровых" : "по тропе"}</small></span>
     <span class="t">${p.min != null ? dur(p.min) : ""}<small>${p.km} км</small></span></li>`).join("")}</ol>
     <p class="note">На карте путь нарисован: красный — по дороге, синий пунктир — на лодке, фиолетовый — пешком.</p>` : ""}

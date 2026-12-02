@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Поездка: Филиппины → Вьетнам → домой</title>
-<meta name="theme-color" content="#fbf7ec">
+<meta name="theme-color" content="#f7f4ee">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="pages.css">
 </head>
 <body>
@@ -15,55 +15,49 @@
   <header class="hero" style="background-image:url(img/w-el-nido-palawan.jpg)">
     <div class="in">
       <h1>Филиппины → Вьетнам → домой</h1>
-      <p>11 декабря – конец января</p>
-      <div class="count" id="count"></div>
+      <p id="count">11 декабря – конец января</p>
     </div>
   </header>
 
-  <h2>Филиппины <span class="pill">11 дек – 9 янв</span></h2>
-  <div class="tiles">
-    <a class="tile main" href="map.html?c=ph"><span class="ic">🗺️</span><b>Карта Филиппин</b><span>8 остановок, места, как добраться от жилья</span></a>
-    <a class="tile" href="checklist.html#ph"><span class="ic">✅</span><b>Чек-лист Филиппин</b><span id="chk">Билеты, жильё, eTravel, регистрации</span><span class="bar"><i id="chkbar" style="width:0"></i></span></a>
-    <a class="tile" href="english.html"><span class="ic">💬</span><b>Английский</b><span>Фразы для границы, Grab, жилья, туров и кафе</span></a>
-  </div>
-  <ul class="stops" id="stops"></ul>
+  <h2>Филиппины <small>11 дек – 9 янв</small></h2>
+  <ul class="group">
+    <li><a class="row" href="map.html?c=ph"><span data-i="map"></span><span class="t"><b>Карта</b><small>Остановки, места, дорога от жилья</small></span><span class="chev" data-i="next"></span></a></li>
+    <li><a class="row" href="checklist.html#ph"><span data-i="checks"></span><span class="t"><b>Чек-лист</b><small id="chk">Билеты, жильё, eTravel, регистрации</small><span class="meter"><i id="chkbar" style="width:0"></i></span></span><span class="chev" data-i="next"></span></a></li>
+    <li><a class="row" href="english.html"><span data-i="lang"></span><span class="t"><b>Английский</b><small id="en">Фразы, карточки, диалоги</small></span><span class="chev" data-i="next"></span></a></li>
+  </ul>
+  <ol class="route" id="stops"></ol>
 
-  <h2>Вьетнам <span class="pill">с 9 янв</span></h2>
-  <div class="tiles">
-    <a class="tile main" href="map.html?c=vn"><span class="ic">🗺️</span><b>Карта Вьетнама</b><span>Нячанг: места и как добраться</span></a>
-    <a class="tile" href="checklist.html#vn"><span class="ic">✅</span><b>Чек-лист Вьетнама</b><span id="chkvn">Виза, песо, билет домой</span></a>
-  </div>
-  <div class="card two" style="margin-top:10px">
-    <img src="img/w-nha-trang.jpg" alt="Нячанг">
-    <div>
-      <b>Нячанг</b>
-      <p class="muted">Перелёт 9 января через Хошимин, прилёт в Камрань. Без визы до 30 дней. Пара недель отдыха: море, Хон Чонг, башни По Нагар.</p>
-    </div>
-  </div>
+  <h2>Вьетнам <small>с 9 янв</small></h2>
+  <ul class="group">
+    <li><a class="row" href="map.html?c=vn"><span data-i="map"></span><span class="t"><b>Нячанг на карте</b><small>Через Хошимин в Камрань · без визы до 30 дней</small></span><span class="chev" data-i="next"></span></a></li>
+    <li><a class="row" href="checklist.html#vn"><span data-i="checks"></span><span class="t"><b>Чек-лист</b><small id="chkvn">Жильё, SIM, билет домой</small></span><span class="chev" data-i="next"></span></a></li>
+  </ul>
 
-  <h2>Домой, в Казахстан <span class="pill">конец января</span></h2>
-  <div class="card">
-    <p>Прямой рейс Air Astana из Нячанга. Дату решишь на месте — билет в чек-листе.</p>
-    <p class="muted" id="homeState"></p>
-  </div>
+  <h2>Домой <small>конец января</small></h2>
+  <ul class="group">
+    <li><a class="row" href="checklist.html#vn"><span data-i="plane"></span><span class="t"><b>Нячанг → Казахстан</b><small>Прямой рейс Air Astana, дату решить на месте</small></span><span class="end" id="homeState"></span></a></li>
+  </ul>
 </div>
+<script src="icons.js"></script>
 <script src="data.js"></script>
 <script src="checklist.js"></script>
 <script>
 (() => {
+document.querySelectorAll("[data-i]").forEach(s => s.outerHTML = ICON(s.dataset.i));
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-const day = d => { const x = new Date(d + "T00:00:00"); return x; };
+const day = d => new Date(d + "T00:00:00");
 const today = new Date(); today.setHours(0, 0, 0, 0);
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? b : c;
 const stops = TRIP.stops.filter(s => (s.country || "ph") === "ph");
 const cur = [...TRIP.stops].reverse().find(s => s.start && day(s.start) <= today);
-// обратный отсчёт или где ты сейчас
 const left = Math.round((day("2026-12-11") - today) / 864e5);
 const c = document.getElementById("count");
-if (left > 0) c.textContent = `До вылета ${left} ${left % 10 === 1 && left % 100 !== 11 ? "день" : [2, 3, 4].includes(left % 10) && ![12, 13, 14].includes(left % 100) ? "дня" : "дней"}`;
+if (left > 0) c.textContent = `11 декабря – конец января · вылет через ${left} ${plural(left, "день", "дня", "дней")}`;
 else if (cur) c.textContent = `Сейчас: ${cur.ru}, ${cur.dates}`;
-else c.remove();
-document.getElementById("stops").innerHTML = stops.map(s => `<li><a href="map.html?c=ph#${s.id}" class="${cur && cur.id === s.id ? "now" : ""}"><i>${s.n}</i><b>${esc(s.ru)}</b><small>${esc(s.dates)}</small></a></li>`).join("");
-// прогресс чек-листа
+document.getElementById("stops").innerHTML = stops.map(s => {
+  const cls = cur && cur.id === s.id ? "now" : cur && s.start < cur.start ? "past" : "";
+  return `<li><a href="map.html?c=ph#${s.id}" class="${cls}"><i>${s.n}</i><b>${esc(s.ru)}</b><small>${esc(s.dates)}</small></a></li>`;
+}).join("");
 let st = {}; try { st = JSON.parse(localStorage.getItem("checks") || "{}"); } catch (e) {}
 const prog = c => { const all = CHECKS.filter(g => (g.c || "ph") === c).flatMap(g => g.items), done = all.filter(i => st[i.id]).length;
   const late = all.filter(i => !st[i.id] && i.by && day(i.by) < today).length;
@@ -72,7 +66,9 @@ const ph = prog("ph"), vn = prog("vn");
 document.getElementById("chk").textContent = ph.txt;
 document.getElementById("chkbar").style.width = (ph.done / ph.all * 100) + "%";
 document.getElementById("chkvn").textContent = vn.txt;
-document.getElementById("homeState").textContent = st["home-ticket"] ? "Билет домой куплен ✓" : "Билет домой ещё не куплен.";
+document.getElementById("homeState").textContent = st["home-ticket"] ? "куплен" : "не куплен";
+try { const e = JSON.parse(localStorage.getItem("en") || "{}"), n = Object.values(e.c || {}).filter(x => x.b >= 3).length;
+  if (e.c) document.getElementById("en").textContent = `Выучено фраз: ${n}`; } catch (er) {}
 })();
 </script>
 </body>

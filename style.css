@@ -151,3 +151,4 @@ button:focus-visible,.chip:focus-visible,.list li:focus-visible{outline:3px soli
 .title .home{display:inline-block;font:800 12px Manrope;color:#cfe5d2;text-decoration:none;margin-bottom:2px}.title .home:hover{color:#fff}
 body.sheet-open .legend{display:none}
 .title .nav-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.title .nav-top .home{margin:0 4px 0 0}.title .ctry{font:800 12px Manrope;color:#cfe5d2;text-decoration:none;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:2px 9px}.title .ctry.on{background:var(--mango);border-color:var(--mango);color:var(--ink)}
+.legs .g{color:#5e554a}.legs .g .ic{width:18px;height:18px}.legs b{font-weight:600}.legs .t{font-weight:600}
