@@ -41,10 +41,10 @@ if (stops.length) main += `<h2>Маршрут <small>${stops.length} ${stops.len
     <img src="${s.photo}" alt="" loading="lazy"><span class="t"><span class="top"><i>${s.n}</i><b>${esc(s.ru)}</b></span>
     <small class="meta">${esc(s.dates)} · ${esc(s.dur)}${(n => n ? ` · мест: ${n}` : "")(s.sights.filter(x => x.p !== "home" && x.p !== "transport").length)}</small>
     <span class="lead">${esc(s.lead || "")}</span>${stops.length === 1 ? `<span class="places">${s.sights.filter(x => x.p !== "home" && x.p !== "transport").map(x => `<span>${esc(x.ru)}</span>`).join("")}</span>` : ""}</span></a>`).join("")}</div>`;
-if (c === "vn") main += `<h2>Домой <small>конец января</small></h2>
-  <ul class="group"><li><a class="row" href="checklist.html#vn">${ICON("plane")}<span class="t"><b>Нячанг → Казахстан</b><small>Прямой рейс Air Astana. Дату решить в Нячанге, билет купить, как решишь</small></span>${checked("home-ticket") ? `<span class="end">куплен</span>` : due("2027-01-10")}</a></li>
-  <li><div class="row">${ICON("checks")}<span class="t"><b>Вьетнам — до 30 дней без визы</b><small>Если остаёшься дольше, e-visa нужна заранее</small></span></div></li></ul>`;
-document.getElementById("main").innerHTML = c === "vn" ? `<div class="pair">${main.replace(`<h2>Домой`, `</section><section><h2>Домой`).replace(/^/, "<section>")}</section></div>` : main;
+if (c === "vn") main += `<h2>Решить по ходу</h2>
+  <ul class="group"><li><a class="row" href="checklist.html#vn">${ICON("help")}<span class="t"><b>Нячанг или остаться на Филиппинах</b><small>Если остаёшься — сдать билеты H1 на 9 января и продлить визу: без визы можно до 9–10 января</small></span>${checked("decide-vn") ? `<span class="end">решено</span>` : due("2027-01-03")}</a></li>
+  <li><a class="row" href="checklist.html#vn">${ICON("plane")}<span class="t"><b>Билет домой в Казахстан</b><small>Откуда и когда — решится по ходу. Air Astana летает напрямую из Нячанга</small></span>${checked("home-ticket") ? `<span class="end">куплен</span>` : ""}</a></li></ul>`;
+document.getElementById("main").innerHTML = c === "vn" ? `<div class="pair">${main.replace(`<h2>Решить по ходу`, `</section><section><h2>Решить по ходу`).replace(/^/, "<section>")}</section></div>` : main;
 
 // ---- справа: карта, чек-лист, английский ----
 let side = "";

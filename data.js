@@ -121,7 +121,7 @@ stops: [
 
  {id:"nhatrang",country:"vn",start:"2027-01-09",n:1,ru:"Нячанг",en:"Nha Trang, Vietnam",ll:[109.19,12.24],base:[109.19,12.24],dates:"с 9 янв",dur:"до 30 дней",zoom:11.5,wiki:"Nha_Trang",photo:"img/w-nha-trang.jpg",credit:"Kaz Ish, CC BY-SA 3.0",creditUrl:"https://commons.wikimedia.org/wiki/File:Nha_Trang_,_Vietnam_-_panoramio_(35).jpg",
   how:"Прилёт в аэропорт Камрань, до города 35 км.",
-  lead:"Дальше Вьетнам: море и горы над бухтой. Домой — прямой рейс Air Astana.",
+  lead:"Море и горы над бухтой. Сколько здесь жить и полетишь ли вообще — решишь на Филиппинах.",
   tip:"Без визы с паспортом Казахстана — до 30 дней.",
   sights:[
    {id:"honchong",ru:"Хон Чонг",en:"Hon Chong",ll:[109.206,12.272],p:"opt",photo:"img/honchong.jpg",credit:"Vinhtantran, CC BY-SA 3.0",creditUrl:"https://commons.wikimedia.org/wiki/File:Hon_Chong_from_Co_Tien_beach.JPG",go:"Grab из центра, около 10 минут на север.",d:"Скалы над морем на севере города."},

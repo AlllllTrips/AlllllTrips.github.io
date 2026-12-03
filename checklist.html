@@ -36,7 +36,7 @@ function due(by) {
   return `<span class="due ${cls}">${txt}</span>`;
 }
 const list = document.getElementById("list");
-const CN = { ph: "Филиппины", vn: "Вьетнам и домой" };
+const CN = { ph: "Филиппины", vn: "Вьетнам, решения и дорога домой" };
 let lastC = null;
 list.innerHTML = CHECKS.map(g => { const c = g.c || "ph", head = c !== lastC ? (lastC ? "</div>" : "") + `<h2 id="${c}">${CN[c]} <small>${CHECKS.filter(x => (x.c || "ph") === c).flatMap(x => x.items).length}</small></h2><div class="cols">` : ""; lastC = c; return head + `<section><h3>${esc(g.g)}</h3><ul class="chk">${g.items.map(it => `<li class="${st[it.id] ? "done" : ""}">
   <label><input type="checkbox" data-id="${it.id}" ${st[it.id] ? "checked" : ""}><span class="t"><b>${esc(it.t)}</b>${it.n ? `<small>${esc(it.n)}</small>` : ""}</span>${st[it.id] ? "" : due(it.by)}</label></li>`).join("")}</ul></section>`; }).join("") + "</div>";
